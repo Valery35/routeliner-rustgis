@@ -32,8 +32,8 @@ RUST_RELEASES = RUST_CODE + "/releases"
 RUSTGIS = "https://github.com/opengeos/RustGIS"
 SITE = "https://www.informpp.ru/"
 ORDER = "https://www.informpp.ru/главная-страница/предприятиям"
-PAGE_MODULE = "https://www.informpp.ru/главная-страница/qgis-routeliner"
-PAGE_RUST = "https://www.informpp.ru/главная-страница/routeliner-rustgis"
+PAGE_MODULE = "https://www.informpp.ru/главная-страница/routeliner/qgis-routeliner"
+PAGE_RUST = "https://www.informpp.ru/главная-страница/routeliner/routeliner-для-rustgis"
 
 CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700&family=Golos+Text:wght@400;500;600&display=swap');

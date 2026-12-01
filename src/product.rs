@@ -51,7 +51,7 @@ impl Routeliner {
 }
 
 /// «О расширении» на языке показа.
-pub fn about(lang: Lang) -> J {
+fn about(lang: Lang, section: Option<&str>) -> J {
     let (text, links) = match lang {
         Lang::Ru => (
             vec![
@@ -59,6 +59,7 @@ pub fn about(lang: Lang) -> J {
                 "Разработано при поддержке ООО «Информ++» (www.informpp.ru).",
             ],
             json!([
+                {"label": "Справочник Routeliner для RustGIS", "url": "https://github.com/Valery35/routeliner-rustgis/blob/main/doc/fields.md"},
                 {"label": "Страница модуля", "url": HOME},
                 {"label": "Руководство QGIS", "url": "https://github.com/Valery35/routeliner/blob/main/manual/manual.md"},
                 {"label": "ООО «Информ++»", "url": "https://www.informpp.ru"},
@@ -70,13 +71,36 @@ pub fn about(lang: Lang) -> J {
                 "Developed with the support of Inform++ LLC (www.informpp.ru).",
             ],
             json!([
+                {"label": "Routeliner for RustGIS field reference", "url": "https://github.com/Valery35/routeliner-rustgis/blob/main/doc/fields.md"},
                 {"label": "Plugin page", "url": HOME},
                 {"label": "QGIS manual", "url": "https://github.com/Valery35/routeliner/blob/main/manual/manual_en.md"},
                 {"label": "Inform++ LLC", "url": "https://www.informpp.ru"},
             ]),
         ),
     };
+    let report = if section == Some("Documentation") {
+        links
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|link| {
+                Some(format!(
+                    "{}\n{}",
+                    link["label"].as_str()?,
+                    link["url"].as_str()?
+                ))
+            })
+            .collect::<Vec<_>>()
+            .join("\n\n")
+    } else {
+        format!(
+            "Routeliner {}\n\n{}",
+            env!("CARGO_PKG_VERSION"),
+            text.join("\n\n")
+        )
+    };
     json!({"ok": {
+        "report": report,
         "title": "Routeliner",
         "version": env!("CARGO_PKG_VERSION"),
         "text": text,
@@ -109,7 +133,7 @@ impl Product for Routeliner {
 
     fn command(&self, host: &mut dyn Call, req: &J, lang: Lang) -> J {
         match req["id"].as_str().unwrap_or("") {
-            "about" => about(lang),
+            "about" => about(lang, rustgis_kit::host::params_of(req)["section"].as_str()),
             id => match self.live_of(id) {
                 Some(live) => {
                     let params = rustgis_kit::host::params_of(req);
@@ -132,7 +156,7 @@ impl Product for Routeliner {
 pub const MANIFEST: &str = r#"{
   "id": "routeliner",
   "name": "Routeliner",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "description": "Route events and chainage for RustGIS. Routes are assembled from shuffled parts, chainage comes from a ledger with station equations or from control points, and every record that cannot be placed goes to the error table with its reason. The tools compute as the Routeliner plugin for QGIS does.",
   "author": "Inform++ LLC",
   "homepage": "https://github.com/Valery35/routeliner-rustgis",
@@ -142,12 +166,16 @@ pub const MANIFEST: &str = r#"{
   "run": { "windows": ["bin/routeliner-rustgis.exe", "rustgis-plugin"] },
   "minRustgisVersion": "0.7.0",
   "commands": [
-    { "id": "about", "label": "About\nRouteliner", "help": "About the extension: version, a short description and links.", "icon": "about", "params": "{} (answers the title, the version, text paragraphs and links in the RustGIS language)" }
+    { "id": "about", "label": "About", "help": "About the extension: version, a short description and links.", "icon": "about", "form": [{"name": "section", "kind": "choice", "label": "Section", "choices": ["Overview", "Documentation"], "default": "Overview", "tabs": true}] }
   ],
   "i18n": {
     "ru": {
       "Route events and chainage for RustGIS. Routes are assembled from shuffled parts, chainage comes from a ledger with station equations or from control points, and every record that cannot be placed goes to the error table with its reason. The tools compute as the Routeliner plugin for QGIS does.": "События на маршрутах и пикетаж для RustGIS. Маршруты собираются из перепутанных частей, пикетаж берётся из ведомости с пикетажными уравнениями или по контрольным точкам, а каждая запись, которую нельзя поставить, попадает в таблицу ошибок с причиной. Инструменты считают так же, как модуль QGIS Routeliner.",
-      "About\nRouteliner": "О расширении\nRouteliner",
+      "About": "О программе",
+      "Help": "Справка",
+      "Overview": "Сведения",
+      "Documentation": "Документация",
+      "Section": "Раздел",
       "About the extension: version, a short description and links.": "О расширении: версия, краткое описание и ссылки."
     }
   }
@@ -177,8 +205,20 @@ const DEMO_SUMMARY: (&str, &str) = (
 pub fn manifest(catalog: &Catalog) -> Result<String, String> {
     let (mut tools, mut ru) =
         rustgis_kit::manifest::tools_section_hiding(catalog, &OPTIONS, HIDDEN);
-    // 1.01 модуля пишет GeoPackage, расширение кладёт пример слоями
     for t in &mut tools {
+        let number = t["name"]
+            .as_str()
+            .and_then(|name| name.split_once('.'))
+            .map(|(group, _)| group);
+        let (en, label) = match number {
+            Some("1") => ("1. Preparation", "1. Подготовка"),
+            Some("2") => ("2. Events by station", "2. События по пикетам"),
+            Some("4") => ("4. Chainage and locating", "4. Пикетаж и привязка"),
+            Some("5") => ("5. Profiles", "5. Профили"),
+            _ => return Err(format!("Missing toolbox group for {}", t["name"])),
+        };
+        t["toolbox"] = json!(format!("{} › {en}", OPTIONS.toolbox));
+        ru.insert(en.into(), json!(label));
         if t["id"] == "demo" {
             t["summary"] = json!(DEMO_SUMMARY.0);
             ru.insert(DEMO_SUMMARY.0.into(), json!(DEMO_SUMMARY.1));
@@ -214,5 +254,6 @@ pub fn manifest(catalog: &Catalog) -> Result<String, String> {
         &format!("}},\n    {}\n  ],\n  \"i18n\"", lines.join(",\n    ")),
         1,
     );
-    rustgis_kit::manifest::splice_all(&base, &tools, None, &ru)
+    let tab = json!({"label": "Routeliner", "groups": [{"label": "Help", "items": ["about"]}]});
+    rustgis_kit::manifest::splice_all(&base, &tools, Some(&tab), &ru)
 }

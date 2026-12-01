@@ -25,7 +25,7 @@ The Russian version of this text, with the same sections and tables, is
 | 5.01 | Profile table | yes, without rasters |
 | 5.02 | Profile drawing | yes, grid rows by the template |
 
-Nine tools are available in the Routeliner processing toolbox. Use the RustGIS plugin commands for live layers 3.01 and 3.02 and for About. Requires RustGIS 0.7.0 or later.
+Nine tools are available in the Routeliner processing toolbox under 1. Preparation, 2. Events by station, 4. Chainage and locating, and 5. Profiles. Use command search for live layers 3.01 and 3.02. On the Routeliner tab, choose About for the version and documentation. Requires RustGIS 0.7.0 or later.
 
 [Tool and field reference](doc/fields.md)
 
@@ -164,7 +164,7 @@ and the environment variable `ROUTELINER_WRITE_MANIFEST=1` with
 The script `scripts\package.ps1` builds the package. It makes a release
 build and calls the packaging script of the crate from the neighbouring
 folder `..\rustgis-kit`. The `dist` folder then holds the `routeliner`
-folder for «Add Plugin Folder…» and the package `routeliner-0.2.0.rgplugin`
+folder for «Add Plugin Folder…» and the package `routeliner-0.2.2.rgplugin`
 for installing from a file.
 
 ```bash
@@ -203,4 +203,4 @@ Developed with the support of Inform++ LLC ([www.informpp.ru](https://www.inform
 
 Plugin page: [github.com/Valery35/routeliner](https://github.com/Valery35/routeliner)
 
-Routeliner for RustGIS v0.2.0
+Routeliner for RustGIS v0.2.2

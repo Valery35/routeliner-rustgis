@@ -334,6 +334,21 @@ fn profile_through_rustgis() {
 fn about_and_unknown_command() {
     let reply = ask(&json!({"abi": 1, "kind": "command", "id": "about", "lang": "ru"}));
     assert_eq!(reply["ok"]["title"], "Routeliner");
+    assert!(
+        reply["ok"]["report"]
+            .as_str()
+            .unwrap()
+            .contains(env!("CARGO_PKG_VERSION"))
+    );
+    let docs = ask(
+        &json!({"abi":1,"kind":"command","id":"about","lang":"ru","params":{"section":"Documentation"}}),
+    );
+    assert!(
+        docs["ok"]["report"]
+            .as_str()
+            .unwrap()
+            .contains("doc/fields.md")
+    );
     let reply = ask(&json!({"abi": 1, "kind": "command", "id": "nope", "lang": "en"}));
     assert!(reply["error"].is_string());
 }
@@ -379,7 +394,11 @@ fn plugin_json_is_current() {
         m["homepage"],
         "https://github.com/Valery35/routeliner-rustgis"
     );
-    assert!(m.get("tab").is_none());
+    assert_eq!(
+        m["tab"]["groups"],
+        json!([{"label":"Help","items":["about"]}])
+    );
+    assert_eq!(m["commands"][0]["form"][0]["tabs"], true);
     let mut entries = std::collections::HashSet::new();
     for entry in m["tools"]
         .as_array()

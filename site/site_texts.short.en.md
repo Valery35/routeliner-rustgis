@@ -40,7 +40,7 @@ How it differs from the plugin
 
 Extension page
 
-Release 0.1.1
+Release 0.2.0
 
 Extension source code
 
@@ -130,15 +130,17 @@ RustGIS extension
 
 Chainage and route events in RustGIS
 
-Download release 0.1.1
+Download Routeliner 0.2.0
 
 Source code
 
-Eight tools out of eleven
+Tool and field reference
 
-A ribbon tab of its own with the same numbers
+QGIS tools in RustGIS
 
-The extension has a ribbon tab of its own, Routeliner, with the groups «Routes», «Events», «Chainage», «Profile» and «Help». The result of events and locating repeats the fields of the source record and adds the result fields. A record that cannot be placed goes to the error table together with its fields.
+Nine processing tools and two commands
+
+Open Routeliner in the processing toolbox. Use plugin commands for live layers 3.01 and 3.02.
 
 Check against the plugin
 
@@ -150,7 +152,7 @@ m is the largest vertex difference, M values differ by no more than 5·10⁻¹¹
 
 m is the task limit for the path through RustGIS in WGS 84 degrees, lengths, measures and offsets agree within it.
 
-Limits of RustGIS 0.6.0
+Limits of RustGIS 0.7.0
 
 How the extension differs from the plugin
 
@@ -162,7 +164,7 @@ Routeliner plugin for QGIS
 
 RustGIS
 
-GNU GPL v3 or later · RustGIS 0.6.0 and newer
+GNU GPL v3 or later · RustGIS 0.7.0 and newer
 
 Developed by Inform++ LLC
 
@@ -172,7 +174,7 @@ Routeliner grows on the tasks of real enterprises. If your operation is missing 
 
 Demo example
 
-Not in the extension. The tool writes a folder with a GeoPackage and a raster, and RustGIS extensions have neither a folder field nor an output as a set of layers.
+Demo layers, tables and a self-check report.
 
 Route check
 
@@ -196,11 +198,11 @@ Route pieces between two stations.
 
 Live layer of point events
 
-Not in the extension. Recomputing a layer on edits needs extension sessions, and these are not in a RustGIS release yet. Tool 2.01 gives the same computation in one run.
+A layer recalculated after edits of the source data.
 
 Live layer of sections
 
-Not in the extension. Tool 2.02 gives the same computation in one run.
+The same for sections.
 
 4. Chainage and locating
 

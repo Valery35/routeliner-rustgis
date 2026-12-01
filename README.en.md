@@ -25,12 +25,9 @@ The Russian version of this text, with the same sections and tables, is
 | 5.01 | Profile table | yes, without rasters |
 | 5.02 | Profile drawing | yes, grid rows by the template |
 
-In RustGIS the extension has a ribbon tab of its own, Routeliner, with the
-groups «Routes», «Events», «Chainage», «Profile» and «Help». Every tool
-group holds one menu with an icon, and the «Help» group holds the About
-button. The `rustgis-kit` crate builds the tab from the `TAB` description
-in `src/product.rs`. The extension needs RustGIS 0.7.0 or later, the
-version that brought extension sessions.
+Nine tools are available in the Routeliner processing toolbox. Use the RustGIS plugin commands for live layers 3.01 and 3.02 and for About. Requires RustGIS 0.7.0 or later.
+
+[Tool and field reference](doc/fields.md)
 
 Tool 1.01 puts the demo example of the plugin into the project as layers
 and tables in EPSG:32640 and runs it through the extension tools at once.
@@ -39,7 +36,7 @@ The results of the self-check go next to it, and the last log line says
 random number generator as in Python, so with the same seed they match
 the records of the plugin.
 
-The live layers 3.01 and 3.02 are commands in the «Place events» menu.
+The live layers 3.01 and 3.02 are plugin commands.
 The command window repeats the fields of 2.01 or 2.02 and the layer name.
 The command puts the event layer and the error layer into the Routeliner
 group. After an edit of the routes, the event table or the ledger RustGIS
@@ -71,7 +68,7 @@ arithmetic operations, parentheses and unary minus.
 
 ## Check against the plugin
 
-The check uses the file `fixtures/tool_runs.json` of Routeliner 0.5.3. The
+The check uses the file `fixtures/tool_runs.json` of Routeliner 0.5.4. The
 plugin script `tools/make_tool_runs.py` builds it on demo 1.01 with seed 1
 in UTM zone 40N on WGS 84, and the computation is the plugin core without
 QGIS. An unchanged copy of the file lies in the `fixtures` folder of this

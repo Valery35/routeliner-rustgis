@@ -9,7 +9,7 @@ version = "0.2.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 authors = ["ООО «Информ++»"]
-repository = "https://github.com/Valery35/routeliner"
+repository = "https://github.com/Valery35/routeliner-rustgis"
 publish = false
 
 [dependencies]

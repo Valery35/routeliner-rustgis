@@ -10,11 +10,11 @@ Broken pickets and station equations are taken into account in events, stakeout,
 
 The route chainage can be taken from the M values of its geometry and written into the M of the results. PostGIS, ArcGIS and the QGIS tools for M read such layers.
 
-Eight tools of the plugin run in RustGIS, a desktop GIS written in Rust. The computation repeats the plugin and is checked against all 20 of its runs. QGIS is not needed.
+All 11 plugin tools run in RustGIS, a desktop GIS written in Rust. The computation repeats the plugin and is checked against all 20 of its runs. QGIS is not needed.
 
 Route check and calibration, point events and sections, picket stakeout, point locating, the longitudinal profile table and drawing. The tool numbers, the result fields and the error codes are the same as in the plugin.
 
-The extension has its own RustGIS ribbon tab. RustGIS 0.6.0 has no live layers, no demo example, no rasters and no M values. RustGIS 0.6.0 or newer and Windows are required.
+The demo adds layers to the project. Live layers 3.01 and 3.02 update when their source data changes.
 
 The plugin is installed from the QGIS plugin repository or from a ZIP archive through Plugins - Manage and Install Plugins - Install from ZIP. It requires QGIS 3.40 or newer, QGIS 4 on Qt6 included. There are no external dependencies, the computation runs on the NumPy that ships with QGIS. The interface language follows the language of QGIS.
 
@@ -42,4 +42,4 @@ The 5.02 window has neither the grid row matrix nor the drawing anchor point. Th
 
 GeoJSON has no arcs, a route comes as segments, and the length is measured along them.
 
-The package routeliner-0.1.1.rgplugin from the release page is installed with Install From File in the Plugin Manager window. RustGIS 0.6.0 or newer and Windows are required. The demo layers of the QGIS plugin are good for a check.
+Choose Install From File in Plugin Manager to install a .rgplugin package.

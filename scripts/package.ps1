@@ -22,6 +22,7 @@ try {
     & (Join-Path $Kit 'scripts\package.ps1') `
         -Manifest plugin.json `
         -Program target\release\routeliner-rustgis.exe `
+        -Extra @{ "doc/fields.md" = "doc/fields.md"; "README.md" = "README.md"; "README.en.md" = "README.en.md"; "fixtures/tool_runs.json" = "fixtures/tool_runs.json" } `
         -Dist dist
 } finally {
     Pop-Location

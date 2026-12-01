@@ -19,13 +19,15 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 MODULE_VERSION = "0.5.4"
-RUST_VERSION = "0.1.1"
+RUST_VERSION = "0.2.0"
 CATALOG = "https://plugins.qgis.org/plugins/routeliner/"
 CATALOG_VERSION = CATALOG + "version/%s/" % MODULE_VERSION
 MODULE_CODE = "https://github.com/Valery35/routeliner"
 MODULE_RELEASES = MODULE_CODE + "/releases"
 RUST_CODE = "https://github.com/Valery35/routeliner-rustgis"
 RUST_RELEASE = RUST_CODE + "/releases/tag/rustgis-v" + RUST_VERSION
+RUST_PACKAGE = RUST_CODE + "/releases/download/rustgis-v" + RUST_VERSION + "/routeliner-" + RUST_VERSION + ".rgplugin"
+RUST_FIELDS = RUST_CODE + "/blob/rustgis-v" + RUST_VERSION + "/doc/fields.md"
 RUST_RELEASES = RUST_CODE + "/releases"
 RUSTGIS = "https://github.com/opengeos/RustGIS"
 SITE = "https://www.informpp.ru/"
@@ -192,24 +194,9 @@ TOOLS = (
      "Longitudinal profile with a grid and a straightened plan for a print layout."),
 )
 
-# Чего нет в расширении - номер и причина. Остальные инструменты есть.
-MISSING = {
-    "1.01": ("Нет в расширении. Инструмент пишет папку с GeoPackage и растром, "
-             "а у расширений RustGIS нет поля папки и выхода набором слоёв.",
-             "Not in the extension. The tool writes a folder with a GeoPackage "
-             "and a raster, and RustGIS extensions have neither a folder field "
-             "nor an output as a set of layers."),
-    "3.01": ("Нет в расширении. Пересчёт слоя при правках требует сессий "
-             "расширений, их ещё нет в выпуске RustGIS. Тот же расчёт одним "
-             "запуском даёт 2.01.",
-             "Not in the extension. Recomputing a layer on edits needs "
-             "extension sessions, and these are not in a RustGIS release yet. "
-             "Tool 2.01 gives the same computation in one run."),
-    "3.02": ("Нет в расширении. Тот же расчёт одним запуском даёт 2.02.",
-             "Not in the extension. Tool 2.02 gives the same computation in "
-             "one run."),
-}
 RUST_NOTES = {
+    "1.01": ("Слои примера, таблицы и журнал самопроверки.",
+             "Demo layers, tables and a self-check report."),
     "5.01": ("Точки профиля с пикетами. Растров у расширений RustGIS нет, "
              "поэтому отметок рельефа нет.",
              "Profile points with stations. RustGIS extensions have no "
@@ -264,7 +251,7 @@ MODULE_TEXTS = {
                      "режиме.",
         "rg.eyebrow": "Без QGIS",
         "rg.h2": "Routeliner для RustGIS",
-        "rg.sub": "Восемь инструментов модуля работают в RustGIS, настольной ГИС "
+        "rg.sub": "Все 11 инструментов модуля работают в RustGIS, настольной ГИС "
                   "на Rust. Расчёт повторяет модуль и сверен со всеми 20 его "
                   "прогонами. QGIS для этого не нужен.",
         "rg.c1.h": "Что умеет",
@@ -273,9 +260,7 @@ MODULE_TEXTS = {
                    "чертёж продольного профиля. Номера инструментов, поля результата "
                    "и коды ошибок те же, что у модуля.",
         "rg.c2.h": "Чем отличается от модуля",
-        "rg.c2.p": "У расширения своя вкладка ленты RustGIS. Динамических слоёв, "
-                   "демонстрационного примера, растров и M-значений в RustGIS "
-                   "0.6.0 нет. Нужен RustGIS 0.6.0 или новее и Windows.",
+        "rg.c2.p": "Демонстрационный пример создаёт слои в проекте. События 3.01 и 3.02 пересчитываются при правке исходных данных.",
         "rg.page": "Страница расширения",
         "rg.release": "Выпуск " + RUST_VERSION,
         "rg.code": "Исходный код расширения",
@@ -342,7 +327,7 @@ MODULE_TEXTS = {
                      "batch mode.",
         "rg.eyebrow": "Without QGIS",
         "rg.h2": "Routeliner for RustGIS",
-        "rg.sub": "Eight tools of the plugin run in RustGIS, a desktop GIS "
+        "rg.sub": "All 11 plugin tools run in RustGIS, a desktop GIS "
                   "written in Rust. The computation repeats the plugin and is "
                   "checked against all 20 of its runs. QGIS is not needed.",
         "rg.c1.h": "What it does",
@@ -351,9 +336,7 @@ MODULE_TEXTS = {
                    "table and drawing. The tool numbers, the result fields and "
                    "the error codes are the same as in the plugin.",
         "rg.c2.h": "How it differs from the plugin",
-        "rg.c2.p": "The extension has its own RustGIS ribbon tab. RustGIS 0.6.0 "
-                   "has no live layers, no demo example, no rasters and no M "
-                   "values. RustGIS 0.6.0 or newer and Windows are required.",
+        "rg.c2.p": "The demo adds layers to the project. Live layers 3.01 and 3.02 update when their source data changes.",
         "rg.page": "Extension page",
         "rg.release": "Release " + RUST_VERSION,
         "rg.code": "Extension source code",
@@ -398,15 +381,12 @@ RUST_TEXTS = {
                      "пикетаж в RustGIS так же, как модуль QGIS Routeliner, и "
                      "QGIS для этого не нужен. Номера инструментов, имена полей "
                      "результата и коды ошибок у расширения и у модуля одни и те же.",
-        "cta.release": "Скачать выпуск " + RUST_VERSION,
+        "cta.release": "Скачать Routeliner " + RUST_VERSION,
         "cta.code": "Исходный код",
-        "tools.eyebrow": "Восемь инструментов из одиннадцати",
-        "tools.h2": "Своя вкладка ленты с теми же номерами",
-        "tools.sub": "У расширения своя вкладка ленты Routeliner с группами "
-                     "«Маршруты», «События», «Пикетаж», «Профиль» и «Справка». "
-                     "Итог событий и привязки повторяет поля исходной записи и "
-                     "добавляет поля результата. Запись, которую нельзя поставить, "
-                     "попадает в таблицу ошибок вместе со своими полями.",
+        "cta.manual": "Справочник инструментов и полей",
+        "tools.eyebrow": "Инструменты QGIS в RustGIS",
+        "tools.h2": "Девять инструментов обработки и две команды",
+        "tools.sub": "Откройте Routeliner в панели обработки. Динамические слои 3.01 и 3.02 запускаются командами расширения.",
         "check.eyebrow": "Сверка с модулем",
         "check.h2": "Каждый инструмент сверен с прогонами модуля",
         "check.sub": "Сверка идёт по прогонам модуля Routeliner "
@@ -420,7 +400,7 @@ RUST_TEXTS = {
                  "5·10⁻¹¹ м.",
         "fact3": "м - предел задания для пути через RustGIS в градусах WGS 84, "
                  "длины, меры и смещения сходятся в нём.",
-        "lim.eyebrow": "Ограничения RustGIS 0.6.0",
+        "lim.eyebrow": "Ограничения RustGIS 0.7.0",
         "lim.h2": "Чем расширение отличается от модуля",
         "lim.sub": "RustGIS отдаёт слои в градусах WGS 84 без Z и без M. "
                    "Расширение считает в метрах зоны UTM по середине входа, а "
@@ -441,14 +421,10 @@ RUST_TEXTS = {
                  "считается по ним.",
         "inst.eyebrow": "Установка",
         "inst.h2": "Пакет ставится из файла",
-        "inst.sub": "Пакет routeliner-" + RUST_VERSION + ".rgplugin со страницы "
-                    "выпуска ставится пунктом Install From File в окне Plugin "
-                    "Manager. Нужен RustGIS 0.6.0 или новее и Windows. Для "
-                    "проверки годятся слои демонстрационного примера модуля "
-                    "QGIS.",
+        "inst.sub": "Для установки пакета .rgplugin выберите Install From File в окне Plugin Manager.",
         "inst.module": "Модуль Routeliner для QGIS",
         "inst.rustgis": "RustGIS",
-        "ftr.line1": "лицензия GNU GPL v3 или новее · RustGIS 0.6.0 и новее",
+        "ftr.line1": "лицензия GNU GPL v3 или новее · RustGIS 0.7.0 и новее",
         "ftr.line2": "Разработано ООО «Информ++»",
         "ftr.line3": FOOTER_RU,
     },
@@ -467,16 +443,12 @@ RUST_TEXTS = {
                      "QGIS does. The tool numbers, the result field names and the "
                      "error codes are the same in the extension and in the "
                      "plugin. QGIS is not needed.",
-        "cta.release": "Download release " + RUST_VERSION,
+        "cta.release": "Download Routeliner " + RUST_VERSION,
         "cta.code": "Source code",
-        "tools.eyebrow": "Eight tools out of eleven",
-        "tools.h2": "A ribbon tab of its own with the same numbers",
-        "tools.sub": "The extension has a ribbon tab of its own, Routeliner, "
-                     "with the groups «Routes», «Events», «Chainage», «Profile» "
-                     "and «Help». The result of events and locating repeats the "
-                     "fields of the source record and adds the result fields. A "
-                     "record that cannot be placed goes to the error table "
-                     "together with its fields.",
+        "cta.manual": "Tool and field reference",
+        "tools.eyebrow": "QGIS tools in RustGIS",
+        "tools.h2": "Nine processing tools and two commands",
+        "tools.sub": "Open Routeliner in the processing toolbox. Use plugin commands for live layers 3.01 and 3.02.",
         "check.eyebrow": "Check against the plugin",
         "check.h2": "Every tool is checked against the plugin runs",
         "check.sub": "The check uses the runs of Routeliner " + MODULE_VERSION
@@ -490,7 +462,7 @@ RUST_TEXTS = {
                  "more than 5·10⁻¹¹ m.",
         "fact3": "m is the task limit for the path through RustGIS in WGS 84 "
                  "degrees, lengths, measures and offsets agree within it.",
-        "lim.eyebrow": "Limits of RustGIS 0.6.0",
+        "lim.eyebrow": "Limits of RustGIS 0.7.0",
         "lim.h2": "How the extension differs from the plugin",
         "lim.sub": "RustGIS sends layers in WGS 84 degrees without Z and "
                    "without M. The extension computes in metres of the UTM zone "
@@ -513,14 +485,10 @@ RUST_TEXTS = {
                  "length is measured along them.",
         "inst.eyebrow": "Installation",
         "inst.h2": "The package is installed from a file",
-        "inst.sub": "The package routeliner-" + RUST_VERSION + ".rgplugin from "
-                    "the release page is installed with Install From File in "
-                    "the Plugin Manager window. RustGIS 0.6.0 or newer and "
-                    "Windows are required. The demo layers of the QGIS plugin "
-                    "are good for a check.",
+        "inst.sub": "Choose Install From File in Plugin Manager to install a .rgplugin package.",
         "inst.module": "Routeliner plugin for QGIS",
         "inst.rustgis": "RustGIS",
-        "ftr.line1": "GNU GPL v3 or later · RustGIS 0.6.0 and newer",
+        "ftr.line1": "GNU GPL v3 or later · RustGIS 0.7.0 and newer",
         "ftr.line2": "Developed by Inform++ LLC",
         "ftr.line3": FOOTER_EN,
     },
@@ -537,16 +505,13 @@ def tool_rows(texts, rust):
             texts["ru"]["g" + g], texts["en"]["g" + g] = GROUPS[g]
             out.append('<div class="group" data-i18n="g%s"></div>' % g)
         key = "t" + code.replace(".", "")
-        off = rust and code in MISSING
-        if rust and code in MISSING:
-            ru_p, en_p = MISSING[code]
-        elif rust and code in RUST_NOTES:
+        if rust and code in RUST_NOTES:
             ru_p, en_p = RUST_NOTES[code]
         texts["ru"][key + ".h"], texts["ru"][key + ".p"] = ru_h, ru_p
         texts["en"][key + ".h"], texts["en"][key + ".p"] = en_h, en_p
-        out.append('<div class="tool%s"><div class="num">%s</div><div class="txt">'
+        out.append('<div class="tool"><div class="num">%s</div><div class="txt">'
                    '<b data-i18n="%s.h"></b><span data-i18n="%s.p"></span>'
-                   '</div></div>' % (" off" if off else "", code, key, key))
+                   '</div></div>' % (code, key, key))
     return "\n      ".join(out)
 
 
@@ -687,6 +652,7 @@ def rust_page():
   <div class="cta">
     %s
     %s
+    %s
   </div>
 </div>
 
@@ -721,12 +687,13 @@ def rust_page():
       %s
     </div>
 </div></section>
-""" % (button("main", "cta.release", RUST_RELEASE), button("ghost", "cta.code", RUST_CODE),
+""" % (button("main", "cta.release", RUST_PACKAGE), button("ghost", "cta.code", RUST_CODE),
+       button("ghost", "cta.manual", RUST_FIELDS),
        head("tools"), tool_rows(texts, True),
        head("check"),
        head("lim"), limits,
        head("inst"),
-       button("main", "cta.release", RUST_RELEASE),
+       button("main", "cta.release", RUST_PACKAGE),
        button("ghost", "inst.module", PAGE_MODULE),
        button("ghost", "inst.rustgis", RUSTGIS))
     nav = (("tools", "tools"), ("check", "check"), ("limits", "limits"),

@@ -379,46 +379,30 @@ fn plugin_json_is_current() {
         m["homepage"],
         "https://github.com/Valery35/routeliner-rustgis"
     );
-    // вкладка ленты: каждый пункт - свой инструмент или команда, каждый
-    // инструмент ровно в одном меню, у меню значок, подписи переведены
-    let tab = &m["tab"];
-    assert_eq!(tab["label"], "Routeliner");
-    let groups = tab["groups"].as_array().unwrap();
-    assert!((1..=8).contains(&groups.len()));
-    let mut in_menus = Vec::new();
-    let commands: Vec<&str> = m["commands"]
+    assert!(m.get("tab").is_none());
+    let mut entries = std::collections::HashSet::new();
+    for entry in m["tools"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|c| c["id"].as_str().unwrap())
-        .collect();
-    for g in groups {
-        let items = g["items"].as_array().unwrap();
-        assert!((1..=16).contains(&items.len()));
-        for it in items {
-            if let Some(menu) = it["menu"].as_str() {
-                assert!(it["icon"].is_string(), "{menu}");
-                assert!(m["i18n"]["ru"][menu].is_string(), "{menu}");
-                assert!(m["i18n"]["ru"][it["help"].as_str().unwrap()].is_string());
-                for t in it["items"].as_array().unwrap() {
-                    let t = t.as_str().unwrap();
-                    match t.strip_prefix("tool:") {
-                        Some(id) => {
-                            assert!(ids.contains(&id), "{id}");
-                            in_menus.push(id);
-                        }
-                        None => assert!(commands.contains(&t), "{t}"),
-                    }
-                }
-            } else {
-                assert!(commands.contains(&it.as_str().unwrap()), "{it}");
+        .chain(m["commands"].as_array().unwrap())
+    {
+        assert!(entries.insert(entry["id"].as_str().unwrap()));
+        let mut fields = std::collections::HashSet::new();
+        if let Some(params) = entry
+            .get("params")
+            .or_else(|| entry.get("form"))
+            .and_then(J::as_array)
+        {
+            for field in params {
+                assert!(fields.insert(field["name"].as_str().unwrap()));
             }
         }
     }
-    in_menus.sort_unstable();
-    let mut all = ids.clone();
-    all.sort_unstable();
-    assert_eq!(in_menus, all);
+    assert_eq!(entries.len(), 12);
+    for id in ["about", "live-point-events", "live-line-events"] {
+        assert!(entries.contains(id));
+    }
     // скрытые поля не попадают в окно
     let all = text.to_lowercase();
     for hidden in ["\"use_m\"", "\"m_factor\"", "\"band\""] {

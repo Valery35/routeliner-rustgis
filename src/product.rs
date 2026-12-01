@@ -9,7 +9,6 @@
 //! крейте. Здесь расчёт инструментов ([`crate::tools`]) и команда «О
 //! расширении».
 
-use rustgis_kit::manifest::{Group, Item, Label, Layout, Menu, Tab};
 use rustgis_kit::runner::no_command;
 use rustgis_kit::{Call, Catalog, Failure, Lang, Options, Product, Store, Tool};
 use serde_json::{Value as J, json};
@@ -61,6 +60,7 @@ pub fn about(lang: Lang) -> J {
             ],
             json!([
                 {"label": "Страница модуля", "url": HOME},
+                {"label": "Руководство QGIS", "url": "https://github.com/Valery35/routeliner/blob/main/manual/manual.md"},
                 {"label": "ООО «Информ++»", "url": "https://www.informpp.ru"},
             ]),
         ),
@@ -71,6 +71,7 @@ pub fn about(lang: Lang) -> J {
             ],
             json!([
                 {"label": "Plugin page", "url": HOME},
+                {"label": "QGIS manual", "url": "https://github.com/Valery35/routeliner/blob/main/manual/manual_en.md"},
                 {"label": "Inform++ LLC", "url": "https://www.informpp.ru"},
             ]),
         ),
@@ -126,7 +127,7 @@ impl Product for Routeliner {
     }
 }
 
-/// Основа `plugin.json`: всё, кроме разделов `tools` и `tab`, их строит
+/// Основа `plugin.json`: всё, кроме описаний инструментов и команд, их строит
 /// [`manifest`].
 pub const MANIFEST: &str = r#"{
   "id": "routeliner",
@@ -163,121 +164,6 @@ pub const HIDDEN: &[(&str, &str)] = &[
     ("profile_table", "BAND"),
 ];
 
-/// Меню вкладки: у инструмента в RustGIS значка нет, поэтому инструменты
-/// лежат в меню со значком. Значки - имена из набора RustGIS (`ALL`
-/// в `crates/ui-egui/src/icons.rs`), чужое имя рисуется пустым квадратом.
-static ROUTES: Menu = Menu {
-    label: Label {
-        en: "Check and calibrate",
-        ru: "Проверка и калибровка",
-    },
-    icon: Some("directions"),
-    help: Some(Label {
-        en: "Demo example, route check and calibration.",
-        ru: "Демонстрационный пример, проверка и калибровка маршрутов.",
-    }),
-    layout: None,
-    items: &[
-        Item::Tool("demo"),
-        Item::Tool("check_routes"),
-        Item::Tool("calibrate_routes"),
-    ],
-};
-static EVENTS: Menu = Menu {
-    label: Label {
-        en: "Place events",
-        ru: "Постановка событий",
-    },
-    icon: Some("placement"),
-    help: Some(Label {
-        en: "Point events and sections on routes, also as live layers.",
-        ru: "Точечные события и участки на маршрутах, в том числе динамическими слоями.",
-    }),
-    layout: None,
-    items: &[
-        Item::Tool("point_events"),
-        Item::Tool("line_events"),
-        Item::Command("live-point-events"),
-        Item::Command("live-line-events"),
-    ],
-};
-static CHAINAGE: Menu = Menu {
-    label: Label {
-        en: "Pickets and locating",
-        ru: "Пикеты и привязка",
-    },
-    icon: Some("measure"),
-    help: Some(Label {
-        en: "Picket stakeout and locating points on routes.",
-        ru: "Пикетная разбивка и привязка точек к маршрутам.",
-    }),
-    layout: None,
-    items: &[Item::Tool("pickets"), Item::Tool("locate_points")],
-};
-static PROFILE: Menu = Menu {
-    label: Label {
-        en: "Table and drawing",
-        ru: "Таблица и чертёж",
-    },
-    icon: Some("chart"),
-    help: Some(Label {
-        en: "Profile table and profile drawing.",
-        ru: "Таблица и чертёж профиля.",
-    }),
-    layout: None,
-    items: &[Item::Tool("profile_table"), Item::Tool("profile_drawing")],
-};
-
-/// Своя вкладка ленты: группы модуля и справка.
-pub static TAB: Tab = Tab {
-    label: Label {
-        en: "Routeliner",
-        ru: "Routeliner",
-    },
-    groups: &[
-        Group {
-            label: Label {
-                en: "Routes",
-                ru: "Маршруты",
-            },
-            layout: Layout::Large,
-            items: &[Item::Menu(&ROUTES)],
-        },
-        Group {
-            label: Label {
-                en: "Events",
-                ru: "События",
-            },
-            layout: Layout::Large,
-            items: &[Item::Menu(&EVENTS)],
-        },
-        Group {
-            label: Label {
-                en: "Chainage",
-                ru: "Пикетаж",
-            },
-            layout: Layout::Large,
-            items: &[Item::Menu(&CHAINAGE)],
-        },
-        Group {
-            label: Label {
-                en: "Profile",
-                ru: "Профиль",
-            },
-            layout: Layout::Large,
-            items: &[Item::Menu(&PROFILE)],
-        },
-        Group {
-            label: Label {
-                en: "Help",
-                ru: "Справка",
-            },
-            layout: Layout::Large,
-            items: &[Item::Command("about")],
-        },
-    ],
-};
-
 /// Значок команд 3.01 и 3.02 из набора RustGIS (`ALL` в `icons.rs`).
 const LIVE_ICON: &str = "run";
 
@@ -287,7 +173,7 @@ const DEMO_SUMMARY: (&str, &str) = (
     "Кладёт демонстрационный пример в проект слоями и таблицами: четыре маршрута, ведомость, точечные и линейные события и дефекты с эталонными ответами, и прогоняет его через инструменты расширения.",
 );
 
-/// `plugin.json` с разделами `tools` и `tab` и переводами их строк.
+/// `plugin.json` с инструментами, командами и переводами их строк.
 pub fn manifest(catalog: &Catalog) -> Result<String, String> {
     let (mut tools, mut ru) =
         rustgis_kit::manifest::tools_section_hiding(catalog, &OPTIONS, HIDDEN);
@@ -306,24 +192,27 @@ pub fn manifest(catalog: &Catalog) -> Result<String, String> {
     };
     let (live, live_ru) = rustgis_kit::manifest::tools_section_hiding(catalog, &live_opts, HIDDEN);
     ru.extend(live_ru);
-    let mut ids = vec!["about".to_string()];
     let mut lines = Vec::new();
-    for t in &live {
+    for mut t in live {
+        // Live bindings read project layers through host.layers and layer features.
+        if let Some(fields) = t["params"].as_array_mut() {
+            for field in fields {
+                if field["kind"] == "layer" {
+                    field["kind"] = json!("vectorLayer");
+                }
+            }
+        }
         let id = t["id"].as_str().unwrap_or("").to_string();
         let cmd = json!({
             "id": id, "label": t["name"], "help": t["summary"], "icon": LIVE_ICON,
             "form": t["params"],
         });
         lines.push(serde_json::to_string(&cmd).map_err(|e| e.to_string())?);
-        ids.push(id);
     }
     let base = MANIFEST.replacen(
         "}\n  ],\n  \"i18n\"",
         &format!("}},\n    {}\n  ],\n  \"i18n\"", lines.join(",\n    ")),
         1,
     );
-    let names: Vec<&str> = ids.iter().map(String::as_str).collect();
-    let (tab, tab_ru) = rustgis_kit::manifest::tab_section(&TAB, catalog, &OPTIONS, &names)?;
-    ru.extend(tab_ru);
-    rustgis_kit::manifest::splice_all(&base, &tools, Some(&tab), &ru)
+    rustgis_kit::manifest::splice_all(&base, &tools, None, &ru)
 }

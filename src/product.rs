@@ -156,7 +156,7 @@ impl Product for Routeliner {
 pub const MANIFEST: &str = r#"{
   "id": "routeliner",
   "name": "Routeliner",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Route events and chainage for RustGIS. Routes are assembled from shuffled parts, chainage comes from a ledger with station equations or from control points, and every record that cannot be placed goes to the error table with its reason. The tools compute as the Routeliner plugin for QGIS does.",
   "author": "Inform++ LLC",
   "homepage": "https://github.com/Valery35/routeliner-rustgis",
@@ -201,11 +201,65 @@ const DEMO_SUMMARY: (&str, &str) = (
     "Кладёт демонстрационный пример в проект слоями и таблицами: четыре маршрута, ведомость, точечные и линейные события и дефекты с эталонными ответами, и прогоняет его через инструменты расширения.",
 );
 
+/// Complete the host forms from the QGIS catalog, preserving QGIS field order.
+fn align_fields(
+    t: &mut J,
+    catalog: &Catalog,
+    ru: &mut serde_json::Map<String, J>,
+) -> Result<(), String> {
+    let source = catalog
+        .by_rg_id(t["id"].as_str().unwrap_or(""))
+        .ok_or("Unknown tool")?;
+    let fields = t["params"].as_array_mut().ok_or("Missing parameters")?;
+    for p in &source.params {
+        if let Some(field) = fields.iter_mut().find(|f| f["name"] == p.rg_name()) {
+            if !p.optional {
+                field["required"] = json!(true);
+            }
+        } else if source.name == "profile_drawing" && matches!(p.key.as_str(), "ROWS" | "ORIGIN") {
+            let (help, hint) = if p.key == "ROWS" {
+                (
+                    "JSON array of rows: [title, type, source, decimals, height, line]. The default is the Pipeline template.",
+                    "Массив JSON со строками [заголовок, тип, источник, знаки, высота, линия]. По умолчанию используется шаблон «Трубопровод».",
+                )
+            } else {
+                (
+                    "Enter [Easting, Northing] in metres in the profile calculation UTM zone.",
+                    "Введите [X, Y] в метрах в зоне UTM расчёта профиля.",
+                )
+            };
+            let label = p.label.get(Lang::En);
+            let mut field =
+                json!({"name": p.rg_name(), "label": label, "kind": "text", "help": help});
+            if p.key == "ROWS" {
+                field["required"] = json!(true);
+                field["default"] = json!(
+                    p.default
+                        .as_ref()
+                        .ok_or("Missing QGIS ROWS template")?
+                        .to_string()
+                );
+            }
+            fields.push(field);
+            ru.insert(label.into(), json!(p.label.get(Lang::Ru)));
+            ru.insert(help.into(), json!(hint));
+        }
+    }
+    fields.sort_by_key(|field| {
+        source
+            .params
+            .iter()
+            .position(|p| field["name"] == p.rg_name())
+    });
+    Ok(())
+}
+
 /// `plugin.json` с инструментами, командами и переводами их строк.
 pub fn manifest(catalog: &Catalog) -> Result<String, String> {
     let (mut tools, mut ru) =
         rustgis_kit::manifest::tools_section_hiding(catalog, &OPTIONS, HIDDEN);
     for t in &mut tools {
+        align_fields(t, catalog, &mut ru)?;
         let number = t["name"]
             .as_str()
             .and_then(|name| name.split_once('.'))
@@ -234,6 +288,7 @@ pub fn manifest(catalog: &Catalog) -> Result<String, String> {
     ru.extend(live_ru);
     let mut lines = Vec::new();
     for mut t in live {
+        align_fields(&mut t, catalog, &mut ru)?;
         // Live bindings read project layers through host.layers and layer features.
         if let Some(fields) = t["params"].as_array_mut() {
             for field in fields {

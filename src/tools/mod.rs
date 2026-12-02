@@ -35,6 +35,20 @@ pub const DONE: &[&str] = &[
 
 /// Расчёт инструмента: выходы по ключам и сообщения на языке показа.
 pub fn run(tool: &Tool, values: &J, lang: Lang) -> Result<(J, Vec<String>), Failure> {
+    for p in &tool.params {
+        if let Some(value) = values.get(&p.key).and_then(serde_json::Value::as_f64) {
+            for (bound, operator) in [(p.minimum, ">="), (p.maximum, "<=")] {
+                if let Some(limit) = bound
+                    && ((operator == ">=" && value < limit) || (operator == "<=" && value > limit))
+                {
+                    return Err(Failure::Run(format!(
+                        "{}: {value} ({operator} {limit})",
+                        p.label.get(lang)
+                    )));
+                }
+            }
+        }
+    }
     let mut cx = common::Cx::new(tool, values, lang);
     let out = match tool.name.as_str() {
         "demo" => demo::demo(&mut cx)?,

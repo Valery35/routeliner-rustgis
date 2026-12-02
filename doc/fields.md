@@ -1,6 +1,6 @@
 # Routeliner · Справочник инструментов и полей / Tool and field reference
 
-QGIS 0.5.4 · Routeliner для RustGIS 0.2.2
+QGIS 0.5.4 · Routeliner для RustGIS 0.2.3
 
 | № | Инструмент / Tool | RustGIS ID |
 |---|---|---|
@@ -91,7 +91,7 @@ A dash marks a parameter omitted from the RustGIS form. Output layers are added 
 | `PIPE` | `pipe` | Поле отметки трубы или оси {pipe} (пусто - z_axis) / Pipe or axis level field {pipe} (empty - z_axis) | 5.02 |
 | `D` | `d` | Наружный диаметр трубы {d}, м / Pipe outer diameter {d}, m | 5.02 |
 | `BASE` | `base` | Толщина основания {base}, м / Bedding thickness {base}, m | 5.02 |
-| `ROWS` | — | Строки сетки профиля / Profile grid rows | 5.02 |
+| `ROWS` | `rows` | Строки сетки профиля / Profile grid rows | 5.02 |
 | `SECTIONS` | `sections` | Участки для текстовых строк (необязательно) / Sections for text rows (optional) | 5.02 |
 | `SEC_ROUTE` | `sec_route` | Участки: поле ID маршрута / Sections: route ID field | 5.02 |
 | `SEC_FROM` | `sec_from` | Участки: поле меры начала / Sections: start measure field | 5.02 |
@@ -103,9 +103,15 @@ A dash marks a parameter omitted from the RustGIS form. Output layers are added 
 | `HORIZON` | `horizon` | Условный горизонт, м (пусто - автоматически) / Datum, m (empty - automatic) | 5.02 |
 | `GRADE_TOL` | `grade_tol` | Допуск выделения уклонов, м / Grade detection tolerance, m | 5.02 |
 | `MIN_GAP` | `min_gap` | Наименьший промежуток между подписями, мм / Smallest gap between labels, mm | 5.02 |
-| `ORIGIN` | — | Левый нижний угол профиля над сеткой (пусто - под маршрутом) / Lower left corner of the profile above the grid (empty - below the routes) | 5.02 |
+| `ORIGIN` | `origin` | Левый нижний угол профиля над сеткой (пусто - под маршрутом) / Lower left corner of the profile above the grid (empty - below the routes) | 5.02 |
 | `LINES` | — | Профиль, линии / Profile, lines | 5.02 |
 | `TEXTS` | — | Профиль, подписи / Profile, labels | 5.02 |
+
+### 5.02 · Ввод строк и координат / Grid rows and anchor
+
+`ROWS` — массив строк из шести ячеек. Пример одной строки / Example of a single station row: `[["Пикет","station","","0","20","0"]]`.
+`ORIGIN` — координаты X и Y в метрах зоны UTM расчёта профиля / Easting and northing in the calculation UTM zone: `[500000,6000000]`.
+В поле ROWS подставлен шаблон «Трубопровод». Пустое поле ORIGIN размещает чертёж под маршрутом. ROWS starts with the Pipeline template. An empty ORIGIN uses automatic placement.
 
 ## Поля результатов / Output attributes
 

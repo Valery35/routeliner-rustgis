@@ -235,8 +235,9 @@ impl Live {
             .s("name", b.name.clone())
             .s("status", status(&reply))
             .render(&tr);
+        let layer_id = b.out.first().map(u64::to_string);
         self.bindings.borrow_mut().push(b);
-        json!({"ok": {"report": report}})
+        json!({"ok": {"report": report, "LAYER_ID": layer_id, "STATUS": status(&reply)}})
     }
 
     /// Событие `layers`: пересчёт привязок с изменёнными исходными слоями.

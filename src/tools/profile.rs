@@ -4,9 +4,7 @@
 
 //! Группа 5, профиль: 5.01 «Таблица профиля» и 5.02 «Чертёж профиля»
 //! (`processing/alg_profile.py`). Растров у расширений RustGIS нет, поэтому
-//! 5.01 считается без полей `z_*`, а у 5.02 нет поля ORIGIN и матрицы ROWS
-//! в окне: чертёж ставится под таблицей, строки сетки - шаблон
-//! «Трубопровод» из `tools.json`.
+//! 5.01 считается без растровых полей `z_*`. 5.02 принимает строки сетки и точку привязки.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -260,7 +258,30 @@ pub fn drawing(cx: &mut Cx<'_>) -> Result<(J, f64), Failure> {
 
     let sections = sections(cx, &rid)?;
     let grade_tol = cx.number("GRADE_TOL");
-    let raw = cx.raw("ROWS");
+    let lang = cx.lang;
+    let invalid = |key: &str| {
+        Failure::Run(match lang {
+            rustgis_kit::Lang::Ru => format!("{key}: проверьте формат значения по подсказке поля"),
+            rustgis_kit::Lang::En => format!("{key}: check the format shown in the field help"),
+        })
+    };
+    let raw = match cx.raw("ROWS") {
+        J::String(s) if s.trim().is_empty() => cx
+            .tool
+            .param("ROWS")
+            .and_then(|p| p.default.clone())
+            .unwrap_or(J::Null),
+        J::String(s) => serde_json::from_str(&s).map_err(|_| invalid("ROWS"))?,
+        value => value,
+    };
+    let cells = raw.as_array().ok_or_else(|| invalid("ROWS"))?;
+    if cells.iter().any(J::is_array)
+        && !cells
+            .iter()
+            .all(|v| v.as_array().is_some_and(|row| row.len() == 6))
+    {
+        return Err(invalid("ROWS"));
+    }
     let flat: Vec<J> = raw
         .as_array()
         .into_iter()
@@ -272,7 +293,10 @@ pub fn drawing(cx: &mut Cx<'_>) -> Result<(J, f64), Failure> {
         .collect();
     let mut rows = Vec::new();
     let mut log = Vec::new();
-    let (grid_rows, _) = flat.as_chunks::<6>();
+    let (grid_rows, rest) = flat.as_chunks::<6>();
+    if !rest.is_empty() {
+        return Err(invalid("ROWS"));
+    }
     for c in grid_rows {
         let [title, kind, source, dec, height, draw] = c.each_ref().map(cell);
         let title = cx.tr(&title);
@@ -379,8 +403,19 @@ pub fn drawing(cx: &mut Cx<'_>) -> Result<(J, f64), Failure> {
         .iter()
         .flat_map(|l| l.0.iter().map(|p| p.1))
         .fold(0.0, f64::max);
-    let ox = xy.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
-    let oy = xy.iter().map(|p| p.1).fold(f64::INFINITY, f64::min) - 100.0 - top;
+    let origin = match cx.raw("ORIGIN") {
+        J::String(s) if s.trim().is_empty() => J::Null,
+        J::String(s) => serde_json::from_str(&s).map_err(|_| invalid("ORIGIN"))?,
+        value => value,
+    };
+    let [ox, oy] = if origin.is_null() {
+        [
+            xy.iter().map(|p| p.0).fold(f64::INFINITY, f64::min),
+            xy.iter().map(|p| p.1).fold(f64::INFINITY, f64::min) - 100.0 - top,
+        ]
+    } else {
+        serde_json::from_value::<[f64; 2]>(origin).map_err(|_| invalid("ORIGIN"))?
+    };
 
     let lines: Vec<J> = sheet
         .lines

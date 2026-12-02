@@ -328,6 +328,29 @@ fn profile_through_rustgis() {
             .starts_with("Profile of route «R1»")),
         "{msgs:?}"
     );
+    let mut custom = req.clone();
+    custom["params"]["rows"] = json!(r#"[["My grid row","station","","0","20","0"]]"#);
+    custom["params"]["origin"] = json!("[500000,6000000]");
+    let sheet = ask(&custom);
+    let annotations = sheet["ok"]["layers"][1]["geojson"]["features"]
+        .as_array()
+        .unwrap();
+    assert!(
+        annotations
+            .iter()
+            .any(|f| f["properties"]["text"] == "My grid row")
+    );
+    custom["params"]["origin"] = json!("[501000,6000000]");
+    let shifted = ask(&custom);
+    assert_ne!(
+        sheet["ok"]["layers"][0]["geojson"],
+        shifted["ok"]["layers"][0]["geojson"]
+    );
+    for (field, invalid) in [("origin", "[1]"), ("rows", "[[1,2]]")] {
+        let mut bad = custom.clone();
+        bad["params"][field] = json!(invalid);
+        assert!(ask(&bad)["error"].is_string());
+    }
 }
 
 #[test]

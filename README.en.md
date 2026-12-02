@@ -23,7 +23,7 @@ The Russian version of this text, with the same sections and tables, is
 | 4.01 | Picket stakeout | yes |
 | 4.02 | Locate points on routes | yes |
 | 5.01 | Profile table | yes, without rasters |
-| 5.02 | Profile drawing | yes, grid rows by the template |
+| 5.02 | Profile drawing | yes, configurable grid rows and anchor |
 
 Nine tools are available in the Routeliner processing toolbox under 1. Preparation, 2. Events by station, 4. Chainage and locating, and 5. Profiles. Use command search for live layers 3.01 and 3.02. On the Routeliner tab, choose About for the version and documentation. Requires RustGIS 0.7.0 or later.
 
@@ -135,10 +135,7 @@ plugin.
   elevations and gives no `z_*` fields. The `z_axis` field is empty,
   because a RustGIS layer has no Z. The elevations for the 5.02 drawing
   come from a numeric table field that the user picks in the tool window.
-- The 5.02 window has neither the grid row matrix nor the drawing anchor
-  point, because RustGIS has no such field kinds. The grid rows come from
-  the «Pipeline» template, and the drawing is placed 100 mm below the
-  table, as the plugin does without an anchor point.
+- In 5.02, enter the grid rows as JSON and the anchor as a coordinate pair in the calculation UTM zone (metres). Empty inputs use the template and automatic placement below the route. See the [field reference](doc/fields.md).
 - GeoJSON has no arcs, a route comes already as segments, and the
   extension measures the length along these segments. The plugin cuts an
   arc itself, at 0.02° per chord (`CURVE_ANGLE_DEG` in
@@ -164,7 +161,7 @@ and the environment variable `ROUTELINER_WRITE_MANIFEST=1` with
 The script `scripts\package.ps1` builds the package. It makes a release
 build and calls the packaging script of the crate from the neighbouring
 folder `..\rustgis-kit`. The `dist` folder then holds the `routeliner`
-folder for «Add Plugin Folder…» and the package `routeliner-0.2.2.rgplugin`
+folder for «Add Plugin Folder…» and the package `routeliner-0.2.3.rgplugin`
 for installing from a file.
 
 ```bash
@@ -203,4 +200,4 @@ Developed with the support of Inform++ LLC ([www.informpp.ru](https://www.inform
 
 Plugin page: [github.com/Valery35/routeliner](https://github.com/Valery35/routeliner)
 
-Routeliner for RustGIS v0.2.2
+Routeliner for RustGIS v0.2.3

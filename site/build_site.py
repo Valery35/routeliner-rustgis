@@ -19,7 +19,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 MODULE_VERSION = "0.5.4"
-RUST_VERSION = "0.2.0"
+RUST_VERSION = "0.2.2"
 CATALOG = "https://plugins.qgis.org/plugins/routeliner/"
 CATALOG_VERSION = CATALOG + "version/%s/" % MODULE_VERSION
 MODULE_CODE = "https://github.com/Valery35/routeliner"

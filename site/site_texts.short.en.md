@@ -40,7 +40,7 @@ How it differs from the plugin
 
 Extension page
 
-Release 0.2.0
+Release 0.2.2
 
 Extension source code
 
@@ -130,7 +130,7 @@ RustGIS extension
 
 Chainage and route events in RustGIS
 
-Download Routeliner 0.2.0
+Download Routeliner 0.2.2
 
 Source code
 

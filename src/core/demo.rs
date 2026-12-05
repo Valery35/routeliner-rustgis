@@ -792,30 +792,13 @@ impl Dem {
     /// Значение в точке: билинейно по центрам ячеек
     /// (`core/profile.bilinear` модуля), снаружи растра - NaN.
     pub fn sample(&self, x: f64, y: f64) -> f64 {
-        let (cols, rows) = (self.cols as f64, self.rows as f64);
-        let fc = (x - self.x0) / self.cell - 0.5;
-        let fr = (y - self.y1) / -self.cell - 0.5;
-        if !(fc >= -0.5 && fc <= cols - 0.5 && fr >= -0.5 && fr <= rows - 0.5) {
-            return f64::NAN;
-        }
-        let c0 = (fc.floor() as i64).clamp(0, (self.cols as i64 - 2).max(0)) as usize;
-        let r0 = (fr.floor() as i64).clamp(0, (self.rows as i64 - 2).max(0)) as usize;
-        let (c1, r1) = ((c0 + 1).min(self.cols - 1), (r0 + 1).min(self.rows - 1));
-        let (tc, tr) = (fc - c0 as f64, fr - r0 as f64);
-        let g = |r: usize, c: usize| self.grid[r * self.cols + c];
-        let vals = [g(r0, c0), g(r0, c1), g(r1, c0), g(r1, c1)];
-        let w = [
-            (1.0 - tc) * (1.0 - tr),
-            tc * (1.0 - tr),
-            (1.0 - tc) * tr,
-            tc * tr,
-        ];
-        let ws: f64 = w.iter().sum();
-        if ws > 1e-12 {
-            vals.iter().zip(w).map(|(v, w)| v * w).sum::<f64>() / ws
-        } else {
-            f64::NAN
-        }
+        let window = super::profile::pixel_neighbors(
+            (x - self.x0) / self.cell,
+            (self.y1 - y) / self.cell,
+            self.cols,
+            self.rows,
+        );
+        super::profile::interpolate(window, |(c, r)| Some(self.grid[r * self.cols + c]))
     }
 }
 

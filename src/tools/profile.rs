@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Группа 5, профиль: 5.01 «Таблица профиля» и 5.02 «Чертёж профиля»
-//! (`processing/alg_profile.py`). Растров у расширений RustGIS нет, поэтому
-//! 5.01 считается без растровых полей `z_*`. 5.02 принимает строки сетки и точку привязки.
+//! (`processing/alg_profile.py`). 5.01 снимает отметки с GeoTIFF, 5.02 строит чертёж.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -20,6 +19,8 @@ use crate::core::profile::{ProfileDrawer, ProfilePoint, ROW_TYPES, Row, Vertices
 use crate::core::stations::py_str;
 use crate::pyfmt::{self, Msg};
 
+static FIELD_NAME: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[^\p{L}\p{N}_]+").unwrap_or_else(|e| unreachable!("{e}")));
 static DECIMALS: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(\d+)\.(\d+)").unwrap_or_else(|e| unreachable!("{e}")));
 
@@ -133,17 +134,92 @@ pub fn profile_table(cx: &mut Cx<'_>) -> Result<J, Failure> {
             }));
         }
     }
+    let mut fields = json!([
+        ["route_id", "string"],
+        ["n", "int"],
+        ["kind", "string"],
+        ["m", "double"],
+        ["station", "double"],
+        ["station_ahead", "double"],
+        ["pk", "string"],
+        ["section", "int"],
+        ["x", "double"],
+        ["y", "double"],
+        ["z_axis", "double"],
+        ["turn", "double"],
+        ["label", "string"]
+    ]);
+    let rasters = cx.raw("RASTERS");
+    let paths = match &rasters {
+        J::Null => Vec::new(),
+        J::String(s) if s.is_empty() => Vec::new(),
+        J::String(s) => vec![s.as_str()],
+        J::Array(a) => a
+            .iter()
+            .map(|p| {
+                p.as_str()
+                    .ok_or_else(|| Failure::Values("Invalid raster path".into()))
+            })
+            .collect::<Result<Vec<_>, _>>()?,
+        _ => return Err(Failure::Values("Invalid raster path".into())),
+    };
+    if !paths.is_empty() {
+        let epsg = cx.values["@profile_epsg"]
+            .as_u64()
+            .ok_or_else(|| Failure::Run("Missing profile CRS".into()))?;
+        let band = cx.index("BAND");
+        let points: Vec<_> = feats
+            .iter()
+            .map(|f| {
+                (
+                    f["geometry"]["xyz"][0].as_f64().unwrap_or(f64::NAN),
+                    f["geometry"]["xyz"][1].as_f64().unwrap_or(f64::NAN),
+                )
+            })
+            .collect();
+        let mut used = std::collections::HashSet::from(["z_axis".to_owned()]);
+        for path in &paths {
+            let path = std::path::Path::new(path);
+            let name = path
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("raster")
+                .trim()
+                .to_lowercase();
+            let clean = FIELD_NAME.replace_all(&name, "_");
+            let clean = clean.trim_matches('_');
+            let base: String = format!("z_{}", if clean.is_empty() { "raster" } else { clean })
+                .chars()
+                .take(28)
+                .collect();
+            let mut field = base.clone();
+            let mut index = 1;
+            while !used.insert(field.clone()) {
+                index += 1;
+                field = format!("{base}_{index}");
+            }
+            let heights =
+                super::geotiff::sample(path, epsg, band, &points).map_err(Failure::Run)?;
+            fields
+                .as_array_mut()
+                .ok_or_else(|| Failure::Run("Invalid profile schema".into()))?
+                .push(json!([field, "double"]));
+            for (f, z) in feats.iter_mut().zip(heights) {
+                f["values"]
+                    .as_array_mut()
+                    .ok_or_else(|| Failure::Run("Invalid profile row".into()))?
+                    .push(rm(z));
+            }
+        }
+    }
     cx.say(
         Msg::new("Итого: точек профиля {n}, растров {r}")
             .i("n", feats.len() as i64)
-            .i("r", 0),
+            .i("r", paths.len() as i64),
     );
     Ok(json!({"OUTPUT": {
         "geometry": "point",
-        "fields": [["route_id", "string"], ["n", "int"], ["kind", "string"], ["m", "double"],
-                   ["station", "double"], ["station_ahead", "double"], ["pk", "string"],
-                   ["section", "int"], ["x", "double"], ["y", "double"], ["z_axis", "double"],
-                   ["turn", "double"], ["label", "string"]],
+        "fields": fields,
         "features": feats,
     }}))
 }

@@ -1,0 +1,207 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Sample only the cells touched by the route. GDAL supplies CRS transformations and
+//! block-cached GeoTIFF access; interpolation follows Routeliner for QGIS.
+
+use crate::core::profile::{interpolate, pixel_neighbors};
+use serde_json::Value as J;
+use std::{
+    collections::HashMap,
+    env,
+    ffi::OsStr,
+    fmt::Write as _,
+    io::Write as _,
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+};
+
+struct Gdal {
+    dir: PathBuf,
+}
+
+impl Gdal {
+    fn locate() -> Result<Self, String> {
+        let mut dirs = Vec::new();
+        if let Some(dir) = env::var_os("ROUTELINER_GDAL_BIN") {
+            dirs.push(PathBuf::from(dir));
+        }
+        if let Some(paths) = env::var_os("PATH") {
+            dirs.extend(env::split_paths(&paths));
+        }
+        #[cfg(windows)]
+        {
+            if let Some(root) = env::var_os("OSGEO4W_ROOT") {
+                dirs.push(PathBuf::from(root).join("bin"));
+            }
+            if let Some(programs) = env::var_os("ProgramFiles")
+                && let Ok(entries) = std::fs::read_dir(programs)
+            {
+                let mut qgis: Vec<_> = entries
+                    .flatten()
+                    .filter(|e| e.file_name().to_string_lossy().starts_with("QGIS "))
+                    .map(|e| e.path().join("bin"))
+                    .collect();
+                qgis.sort();
+                dirs.extend(qgis.into_iter().rev());
+            }
+        }
+        dirs.into_iter()
+            .find(|dir| {
+                ["gdalinfo", "gdaltransform", "gdallocationinfo"]
+                    .iter()
+                    .all(|n| executable(dir, n).is_file())
+            })
+            .map(|dir| Self { dir })
+            .ok_or_else(|| {
+                "GeoTIFF: install GDAL utilities or set ROUTELINER_GDAL_BIN to their directory"
+                    .into()
+            })
+    }
+
+    fn run(&self, name: &str, args: &[&OsStr], input: String) -> Result<String, String> {
+        let mut cmd = Command::new(executable(&self.dir, name));
+        cmd.args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        if let Some(root) = self.dir.parent() {
+            let proj = root.join("share/proj");
+            if proj.join("proj.db").is_file() {
+                cmd.env("PROJ_DATA", proj);
+            }
+            let data = root.join("share/gdal");
+            if data.is_dir() {
+                cmd.env("GDAL_DATA", data);
+            }
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x08000000);
+        }
+        let mut child = cmd.spawn().map_err(|e| format!("{name}: {e}"))?;
+        let mut stdin = child.stdin.take().ok_or("Missing GDAL stdin")?;
+        let writer = std::thread::spawn(move || stdin.write_all(input.as_bytes()));
+        let output = child.wait_with_output().map_err(|e| e.to_string())?;
+        let write_result = writer.join().map_err(|_| "GDAL input interrupted")?;
+        if !output.status.success() {
+            return Err(format!(
+                "{name}: {}",
+                String::from_utf8_lossy(&output.stderr).trim()
+            ));
+        }
+        write_result.map_err(|e| format!("{name}: {e}"))?;
+        String::from_utf8(output.stdout).map_err(|e| format!("{name}: {e}"))
+    }
+}
+
+fn executable(dir: &Path, name: &str) -> PathBuf {
+    dir.join(format!("{name}{}", env::consts::EXE_SUFFIX))
+}
+
+pub fn sample(
+    path: &Path,
+    epsg: u64,
+    band: usize,
+    points: &[(f64, f64)],
+) -> Result<Vec<f64>, String> {
+    let path = std::path::absolute(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let path = path.as_os_str();
+    let gdal = Gdal::locate()?;
+    let text = gdal.run("gdalinfo", &["-json".as_ref(), path], String::new())?;
+    let info: J = serde_json::from_str(&text).map_err(|e| format!("gdalinfo: {e}"))?;
+    if info["driverShortName"] != "GTiff"
+        || info
+            .pointer("/coordinateSystem/wkt")
+            .and_then(J::as_str)
+            .is_none()
+    {
+        return Err("A georeferenced GeoTIFF with a defined CRS is required".into());
+    }
+    let dimension = |i: usize| {
+        info["size"][i]
+            .as_u64()
+            .and_then(|v| usize::try_from(v).ok())
+            .filter(|v| *v > 0)
+            .ok_or("Invalid raster dimensions")
+    };
+    let (w, h) = (dimension(0)?, dimension(1)?);
+    let meta = info["bands"]
+        .as_array()
+        .and_then(|b| band.checked_sub(1).and_then(|i| b.get(i)))
+        .ok_or_else(|| format!("Band {band} is unavailable"))?;
+    let nodata = meta["noDataValue"].as_f64();
+    let scale = meta["scale"].as_f64().unwrap_or(1.);
+    let offset = meta["offset"].as_f64().unwrap_or(0.);
+    if points.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut input = String::new();
+    for (x, y) in points {
+        let _ = writeln!(input, "{x} {y}");
+    }
+    let source = format!("EPSG:{epsg}");
+    let target = info
+        .pointer("/stac/proj:epsg")
+        .and_then(J::as_u64)
+        .map(|code| format!("EPSG:{code}"));
+    let mut args: Vec<&OsStr> = vec!["-i".as_ref(), "-t_srs".as_ref(), source.as_ref()];
+    if let Some(ref target) = target {
+        args.extend([OsStr::new("-s_srs"), target.as_ref()]);
+    }
+    args.push(path);
+    let pixels = gdal.run("gdaltransform", &args, input)?;
+    let mut windows = Vec::with_capacity(points.len());
+    let mut indices = HashMap::new();
+    let mut cells = String::new();
+    for line in pixels.lines() {
+        let mut xy = line.split_whitespace();
+        let mut coord = || {
+            xy.next()
+                .and_then(|v| v.parse::<f64>().ok())
+                .ok_or_else(|| format!("Invalid raster transformation: {line}"))
+        };
+        let window = pixel_neighbors(coord()?, coord()?, w, h);
+        if let Some(window) = &window {
+            for &(cell, _) in window {
+                let next = indices.len();
+                indices.entry(cell).or_insert_with(|| {
+                    let _ = writeln!(cells, "{} {}", cell.0, cell.1);
+                    next
+                });
+            }
+        }
+        windows.push(window);
+    }
+    if windows.len() != points.len() {
+        return Err("GDAL returned an incomplete coordinate transformation".into());
+    }
+    if indices.is_empty() {
+        return Ok(vec![f64::NAN; points.len()]);
+    }
+    let band = band.to_string();
+    let values = gdal.run(
+        "gdallocationinfo",
+        &["-valonly".as_ref(), "-b".as_ref(), band.as_ref(), path],
+        cells,
+    )?;
+    let values: Vec<f64> = values
+        .lines()
+        .map(|s| {
+            s.trim()
+                .parse::<f64>()
+                .map_err(|e| format!("Invalid raster value '{s}': {e}"))
+        })
+        .collect::<Result<_, _>>()?;
+    if values.len() != indices.len() {
+        return Err("GDAL returned an incomplete raster sample".into());
+    }
+    Ok(windows
+        .into_iter()
+        .map(|window| {
+            interpolate(window, |cell| {
+                let value = values[indices[&cell]];
+                (Some(value) != nodata).then_some(value * scale + offset)
+            })
+        })
+        .collect())
+}

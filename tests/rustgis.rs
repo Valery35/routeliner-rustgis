@@ -445,9 +445,26 @@ fn plugin_json_is_current() {
     for id in ["about", "live-point-events", "live-line-events"] {
         assert!(entries.contains(id));
     }
+    let profile = m["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["id"] == "profile-table")
+        .unwrap();
+    let fields = profile["params"].as_array().unwrap();
+    assert!(
+        fields
+            .iter()
+            .any(|f| f["name"] == "rasters" && f["kind"] == "file" && f["mode"] == "path")
+    );
+    assert!(
+        fields
+            .iter()
+            .any(|f| f["name"] == "band" && f["default"] == 1)
+    );
     // скрытые поля не попадают в окно
     let all = text.to_lowercase();
-    for hidden in ["\"use_m\"", "\"m_factor\"", "\"band\""] {
+    for hidden in ["\"use_m\"", "\"m_factor\""] {
         assert!(!all.contains(hidden), "{hidden}");
     }
 }

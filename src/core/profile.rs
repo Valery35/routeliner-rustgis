@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Продольный профиль (`routeliner/core/profile.py`): точки профиля, уклоны
-//! и раскладка чертежа. Снятия значений с растра здесь нет - у расширений
-//! RustGIS растров нет.
+//! и раскладка чертежа, билинейная интерполяция отметок GeoTIFF.
 //!
 //! Чертёж строится в миллиметрах бумаги. По горизонтали
 //! X = (m - m0) * 1000 / H, где H - знаменатель горизонтального масштаба,
@@ -922,10 +921,67 @@ fn chunks(xs: &[f64], ys: &[f64]) -> Vec<Vec<(f64, f64)>> {
     out
 }
 
+pub(crate) type Cell = (usize, usize);
+
+pub(crate) fn pixel_neighbors(x: f64, y: f64, w: usize, h: usize) -> Option<[(Cell, f64); 4]> {
+    if !x.is_finite() || !y.is_finite() || x < 0. || y < 0. || x > w as f64 || y > h as f64 {
+        return None;
+    }
+    let col = x - 0.5;
+    let row = y - 0.5;
+    let c = col.floor().clamp(0., w.saturating_sub(2) as f64) as usize;
+    let r = row.floor().clamp(0., h.saturating_sub(2) as f64) as usize;
+    let c1 = (c + 1).min(w - 1);
+    let r1 = (r + 1).min(h - 1);
+    let (a, b) = (col - c as f64, row - r as f64);
+    Some([
+        ((c, r), (1. - a) * (1. - b)),
+        ((c1, r), a * (1. - b)),
+        ((c, r1), (1. - a) * b),
+        ((c1, r1), a * b),
+    ])
+}
+
+/// Bilinear interpolation, including half-pixel extrapolation at the raster edge;
+/// missing neighbors contribute neither elevation nor weight, as in QGIS Routeliner.
+pub(crate) fn interpolate(
+    window: Option<[(Cell, f64); 4]>,
+    value_at: impl Fn(Cell) -> Option<f64>,
+) -> f64 {
+    let (mut sum, mut weights) = (0., 0.);
+    for (cell, weight) in window.into_iter().flatten() {
+        if let Some(value) = value_at(cell).filter(|v| v.is_finite()) {
+            sum += value * weight;
+            weights += weight;
+        }
+    }
+    if weights > 1e-12 {
+        sum / weights
+    } else {
+        f64::NAN
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    #[test]
+    fn raster_centres_edges_and_missing_neighbors() {
+        let grid = [[2., 4.], [6., 8.]];
+        let sample = |x, y| interpolate(pixel_neighbors(x, y, 2, 2), |(c, r)| Some(grid[r][c]));
+        assert_eq!(sample(0.5, 0.5), 2.);
+        assert_eq!(sample(1., 1.), 5.);
+        assert_eq!(sample(2., 2.), 11.);
+        assert!(sample(2.01, 1.).is_nan());
+        assert_eq!(
+            interpolate(pixel_neighbors(1., 1., 2, 2), |(c, r)| (c == 1)
+                .then_some(grid[r][c])),
+            6.
+        );
+        assert!(interpolate(pixel_neighbors(1., 1., 2, 2), |_| None).is_nan());
+        assert_eq!(interpolate(pixel_neighbors(0., 1., 1, 1), |_| Some(3.)), 3.);
+    }
     #[test]
     fn grades_and_thinning() {
         let ms = [0.0, 50.0, 100.0, 150.0, 200.0];

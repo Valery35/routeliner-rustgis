@@ -13,6 +13,7 @@ pub mod common;
 pub mod demo;
 pub mod events;
 pub mod expr;
+mod geotiff;
 pub mod prep;
 pub mod profile;
 

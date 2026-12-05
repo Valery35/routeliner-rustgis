@@ -156,11 +156,12 @@ impl Product for Routeliner {
 pub const MANIFEST: &str = r#"{
   "id": "routeliner",
   "name": "Routeliner",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Route events and chainage for RustGIS. Routes are assembled from shuffled parts, chainage comes from a ledger with station equations or from control points, and every record that cannot be placed goes to the error table with its reason. The tools compute as the Routeliner plugin for QGIS does.",
   "author": "Inform++ LLC",
   "homepage": "https://github.com/Valery35/routeliner-rustgis",
   "license": "GPL-3.0-or-later",
+  "permissions": ["files"],
   "runtime": "process",
   "session": true,
   "run": { "windows": ["bin/routeliner-rustgis.exe", "rustgis-plugin"] },
@@ -185,12 +186,7 @@ pub const MANIFEST: &str = r#"{
 /// Поля, скрытые в окне RustGIS: (инструмент Processing, ключ), `*` - у
 /// всех. У слоёв RustGIS нет M, пикетаж из M там не работает, расчёт
 /// берёт умолчания из `tools.json`.
-pub const HIDDEN: &[(&str, &str)] = &[
-    ("*", "USE_M"),
-    ("*", "M_FACTOR"),
-    // канал растров без растров не нужен
-    ("profile_table", "BAND"),
-];
+pub const HIDDEN: &[(&str, &str)] = &[("*", "USE_M"), ("*", "M_FACTOR")];
 
 /// Значок команд 3.01 и 3.02 из набора RustGIS (`ALL` в `icons.rs`).
 const LIVE_ICON: &str = "run";
@@ -216,6 +212,11 @@ fn align_fields(
             if !p.optional {
                 field["required"] = json!(true);
             }
+        } else if source.name == "profile_table" && p.key == "RASTERS" {
+            let label = "Elevation GeoTIFF";
+            fields.push(json!({"name": p.rg_name(), "label": label, "kind": "file",
+                "mode": "path", "extensions": ["tif", "tiff"]}));
+            ru.insert(label.into(), json!("GeoTIFF с отметками"));
         } else if source.name == "profile_drawing" && matches!(p.key.as_str(), "ROWS" | "ORIGIN") {
             let (help, hint) = if p.key == "ROWS" {
                 (

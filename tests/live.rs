@@ -334,4 +334,32 @@ fn live_sections_match_line_events() {
         want["ok"]["layers"][0]["geojson"]["features"]
     );
     assert!(f.layers.iter().any(|l| l.1 == "Sections, errors"));
+
+    // Участок 4 начинается на ПК 6+00 маршрута R3. Меняем только
+    // расстояние до репера ПК 3+99.60, сохраняя исходные пикеты события.
+    let section = |fc: &J| {
+        fc["features"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|ft| ft["properties"]["eid"] == 4)
+            .unwrap()
+            .clone()
+    };
+    let before = section(&live.2);
+    let ledger = f.fc_mut("Ledger")["features"].as_array_mut().unwrap();
+    let mark = ledger
+        .iter_mut()
+        .find(|ft| ft["properties"]["route_id"] == "R3" && ft["properties"]["measure"] == 400.0)
+        .unwrap();
+    mark["properties"]["measure"] = json!(410.0);
+    p.event(&mut f, "layers");
+    let after = section(&f.by_name("Sections").2);
+    let expected = 410.0 + (600.0 - 399.60) * (700.0 - 410.0) / (699.30 - 399.60);
+    assert!((after["properties"]["rl_m_from"].as_f64().unwrap() - expected).abs() <= 0.001);
+    assert_ne!(before["geometry"], after["geometry"]);
+    assert_eq!(
+        before["properties"]["rl_m_to"],
+        after["properties"]["rl_m_to"]
+    );
 }

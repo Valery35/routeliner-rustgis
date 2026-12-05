@@ -15,5 +15,6 @@
 pub mod core;
 pub mod live;
 pub mod product;
+pub mod protocol;
 pub mod pyfmt;
 pub mod tools;

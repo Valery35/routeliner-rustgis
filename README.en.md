@@ -22,7 +22,7 @@ The Russian version of this text, with the same sections and tables, is
 | 3.02 | Live layer of sections | yes, as a session command |
 | 4.01 | Picket stakeout | yes |
 | 4.02 | Locate points on routes | yes |
-| 5.01 | Profile table | yes, without rasters |
+| 5.01 | Profile table | yes, with GeoTIFF and band selection |
 | 5.02 | Profile drawing | yes, configurable grid rows and anchor |
 
 Nine tools are available in the Routeliner processing toolbox under 1. Preparation, 2. Events by station, 4. Chainage and locating, and 5. Profiles. Use command search for live layers 3.01 and 3.02. On the Routeliner tab, choose About for the version and documentation. Requires RustGIS 0.7.0 or later.
@@ -131,10 +131,7 @@ plugin.
   until RustGIS closes or the extension is turned off. The project has no
   place to keep it, and after a new start of RustGIS the layer stays a
   plain one.
-- RustGIS extensions have no rasters, so 5.01 does not sample terrain
-  elevations and gives no `z_*` fields. The `z_axis` field is empty,
-  because a RustGIS layer has no Z. The elevations for the 5.02 drawing
-  come from a numeric table field that the user picks in the tool window.
+- In 5.01 select a GeoTIFF and its band (first band = 1). Elevations appear in `z_<filename>`. A null height means the point is outside the raster or has no usable interpolation values. Leaving the file empty keeps the route-only profile. Install the GDAL utilities (`gdalinfo`, `gdaltransform`, `gdallocationinfo`) on PATH or set `ROUTELINER_GDAL_BIN` to their folder. On Windows the extension also checks installed QGIS directories. QGIS does not need to be running. Select the resulting elevation field when drawing the profile with 5.02.
 - In 5.02, enter the grid rows as JSON and the anchor as a coordinate pair in the calculation UTM zone (metres). Empty inputs use the template and automatic placement below the route. See the [field reference](doc/fields.md).
 - GeoJSON has no arcs, a route comes already as segments, and the
   extension measures the length along these segments. The plugin cuts an
@@ -161,7 +158,7 @@ and the environment variable `ROUTELINER_WRITE_MANIFEST=1` with
 The script `scripts\package.ps1` builds the package. It makes a release
 build and calls the packaging script of the crate from the neighbouring
 folder `..\rustgis-kit`. The `dist` folder then holds the `routeliner`
-folder for «Add Plugin Folder…» and the package `routeliner-0.2.3.rgplugin`
+folder for «Add Plugin Folder…» and the package `routeliner-0.2.4.rgplugin`
 for installing from a file.
 
 ```bash
@@ -200,4 +197,4 @@ Developed with the support of Inform++ LLC ([www.informpp.ru](https://www.inform
 
 Plugin page: [github.com/Valery35/routeliner](https://github.com/Valery35/routeliner)
 
-Routeliner for RustGIS v0.2.3
+Routeliner for RustGIS v0.2.4

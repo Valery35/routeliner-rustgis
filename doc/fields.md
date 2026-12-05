@@ -1,6 +1,6 @@
 # Routeliner · Справочник инструментов и полей / Tool and field reference
 
-QGIS 0.5.4 · Routeliner для RustGIS 0.2.3
+QGIS 0.5.4 · Routeliner для RustGIS 0.2.4
 
 | № | Инструмент / Tool | RustGIS ID |
 |---|---|---|
@@ -75,8 +75,8 @@ A dash marks a parameter omitted from the RustGIS form. Output layers are added 
 | `RADIUS` | `radius` | Радиус поиска, м (0 без ограничения) / Search radius, m (0 for no limit) | 4.02 |
 | `OUTPUT` | — | Точки с пикетами / Points with stations | 4.02 |
 | `ROUTE_LIST` | `route_list` | Маршруты через запятую (пусто - все) / Routes separated by commas (empty - all) | 5.01 |
-| `RASTERS` | — | Растры (рельеф, проектная поверхность, пласт) / Rasters (terrain, design surface, seam) | 5.01 |
-| `BAND` | — | Номер канала растров / Raster band number | 5.01 |
+| `RASTERS` | `rasters` (GeoTIFF) | Растры (рельеф, проектная поверхность, пласт) / Rasters (terrain, design surface, seam) | 5.01 |
+| `BAND` | `band` | Номер канала растров / Raster band number | 5.01 |
 | `PICKET_STEP` | `picket_step` | Точки на целых пикетах через, м (0 - нет) / Points at whole pickets every, m (0 - none) | 5.01 |
 | `STEP` | `step` | Точки с постоянным шагом, м (0 - нет) / Points with a constant step, m (0 - none) | 5.01 |
 | `VERTICES` | `vertices` | Вершины оси / Axis vertices | 5.01 |
@@ -132,7 +132,7 @@ The table includes attributes inherited from the example inputs. Live layers 3.0
 | 4.01 | `OUTPUT` | `route_id`, `pk`, `station`, `m`, `section`, `azimuth`, `km` |
 | 4.02 | `OUTPUT` | `rl_route`, `rl_m`, `rl_pk`, `rl_offset`, `rl_side` |
 | 4.02 | `ERRORS` | `rl_route`, `rl_error`, `rl_message` |
-| 5.01 | `OUTPUT` | `route_id`, `n`, `kind`, `m`, `station`, `station_ahead`, `pk`, `section`, `x`, `y`, `z_axis`, `turn`, `label` |
+| 5.01 | `OUTPUT` | `route_id`, `n`, `kind`, `m`, `station`, `station_ahead`, `pk`, `section`, `x`, `y`, `z_axis`, `turn`, `label`, `z_<GeoTIFF>` |
 | 5.02 | `LINES` | `kind`, `row`, `color`, `width` |
 | 5.02 | `TEXTS` | `text`, `kind`, `rot`, `size`, `halign`, `valign` |
 

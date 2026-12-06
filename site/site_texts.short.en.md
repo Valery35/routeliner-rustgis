@@ -40,7 +40,7 @@ How it differs from the plugin
 
 Extension page
 
-Release 0.2.2
+Release 0.2.4
 
 Extension source code
 
@@ -130,7 +130,7 @@ RustGIS extension
 
 Chainage and route events in RustGIS
 
-Download Routeliner 0.2.2
+Download Routeliner 0.2.4
 
 Source code
 
@@ -218,8 +218,8 @@ Measure, station and offset for every point.
 
 Profile table
 
-Profile points with stations. RustGIS extensions have no rasters, so there are no terrain levels.
+Profile points with stations and elevations from the selected GeoTIFF band.
 
 Profile drawing
 
-Longitudinal profile with a grid and a straightened plan. The grid rows come from the «Pipeline» template.
+Longitudinal profile with a grid and a straightened plan. The default grid uses the Pipeline template.

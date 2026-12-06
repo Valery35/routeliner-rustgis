@@ -36,9 +36,9 @@ Chainage from geometry M values does not work, a RustGIS layer has no M. A route
 
 The extension computes the M values of the 1.03, 2.01, 2.02 and 4.01 results, but they do not reach the RustGIS layer. The chainage and the measure stay in the result fields.
 
-RustGIS extensions have no rasters, so 5.01 does not sample terrain levels. The levels for the 5.02 drawing come from a numeric table field.
+For elevations in 5.01 choose a GeoTIFF file and band. GDAL utilities are required. Heights remain empty outside the raster and in NoData areas.
 
-The 5.02 window has neither the grid row matrix nor the drawing anchor point. The grid rows come from the «Pipeline» template, and the drawing is placed 100 mm below the table.
+In 5.02 set the grid rows in ROWS and enter the drawing anchor in ORIGIN in metres in the profile UTM zone.
 
 GeoJSON has no arcs, a route comes as segments, and the length is measured along them.
 

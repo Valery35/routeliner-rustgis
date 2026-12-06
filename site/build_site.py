@@ -19,7 +19,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 MODULE_VERSION = "0.5.4"
-RUST_VERSION = "0.2.2"
+RUST_VERSION = "0.2.4"
 CATALOG = "https://plugins.qgis.org/plugins/routeliner/"
 CATALOG_VERSION = CATALOG + "version/%s/" % MODULE_VERSION
 MODULE_CODE = "https://github.com/Valery35/routeliner"
@@ -197,14 +197,10 @@ TOOLS = (
 RUST_NOTES = {
     "1.01": ("Слои примера, таблицы и журнал самопроверки.",
              "Demo layers, tables and a self-check report."),
-    "5.01": ("Точки профиля с пикетами. Растров у расширений RustGIS нет, "
-             "поэтому отметок рельефа нет.",
-             "Profile points with stations. RustGIS extensions have no "
-             "rasters, so there are no terrain levels."),
-    "5.02": ("Продольный профиль с сеткой и развёрнутым планом. Строки сетки "
-             "берутся из шаблона «Трубопровод».",
-             "Longitudinal profile with a grid and a straightened plan. The "
-             "grid rows come from the «Pipeline» template."),
+    "5.01": ("Точки профиля с пикетами и высотами выбранного канала GeoTIFF.",
+             "Profile points with stations and elevations from the selected GeoTIFF band."),
+    "5.02": ("Продольный профиль с сеткой и развёрнутым планом. По умолчанию используется шаблон «Трубопровод».",
+             "Longitudinal profile with a grid and a straightened plan. The default grid uses the Pipeline template."),
 }
 
 FOOTER_RU = ("Routeliner развивается на задачах реальных предприятий. Если "
@@ -411,12 +407,8 @@ RUST_TEXTS = {
         "lim.2": "M-значения итога 1.03, 2.01, 2.02 и 4.01 расширение считает, "
                  "а в слой RustGIS они не попадают. Пикетаж и мера остаются в "
                  "полях итога.",
-        "lim.3": "Растров у расширений RustGIS нет, поэтому 5.01 не снимает "
-                 "отметки рельефа. Отметки для чертежа 5.02 берутся из "
-                 "числового поля таблицы.",
-        "lim.4": "В окне 5.02 нет матрицы строк сетки и точки привязки чертежа. "
-                 "Строки сетки берутся из шаблона «Трубопровод», а чертёж "
-                 "ставится на 100 мм ниже таблицы.",
+        "lim.3": "Для высот в 5.01 выберите файл GeoTIFF и номер канала. Нужны утилиты GDAL. За границей растра и на участках без данных отметка остаётся пустой.",
+        "lim.4": "В 5.02 строки сетки задаются в поле ROWS, а точка привязки чертежа — в поле ORIGIN, в метрах зоны UTM расчёта.",
         "lim.5": "Дуг в GeoJSON нет, маршрут приходит отрезками, и длина "
                  "считается по ним.",
         "inst.eyebrow": "Установка",
@@ -475,12 +467,8 @@ RUST_TEXTS = {
         "lim.2": "The extension computes the M values of the 1.03, 2.01, 2.02 "
                  "and 4.01 results, but they do not reach the RustGIS layer. "
                  "The chainage and the measure stay in the result fields.",
-        "lim.3": "RustGIS extensions have no rasters, so 5.01 does not sample "
-                 "terrain levels. The levels for the 5.02 drawing come from a "
-                 "numeric table field.",
-        "lim.4": "The 5.02 window has neither the grid row matrix nor the "
-                 "drawing anchor point. The grid rows come from the «Pipeline» "
-                 "template, and the drawing is placed 100 mm below the table.",
+        "lim.3": "For elevations in 5.01 choose a GeoTIFF file and band. GDAL utilities are required. Heights remain empty outside the raster and in NoData areas.",
+        "lim.4": "In 5.02 set the grid rows in ROWS and enter the drawing anchor in ORIGIN in metres in the profile UTM zone.",
         "lim.5": "GeoJSON has no arcs, a route comes as segments, and the "
                  "length is measured along them.",
         "inst.eyebrow": "Installation",

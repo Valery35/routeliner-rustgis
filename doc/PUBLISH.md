@@ -18,6 +18,10 @@ QGIS - `C:\Dev\routeliner\doc\PUBLISH.md`.
 
 ## Журнал
 
+### Routeliner для RustGIS 0.2.5 — 6 декабря 2026 года
+
+[Windows-пакет и описание](https://github.com/Valery35/routeliner-rustgis/releases/tag/rustgis-v0.2.5), 1 632 458 байт. SHA-256 `05de663830fd642ef8b0b0f70632786b9023b8dfc4e0a373b76c1ed69519e844` сверена после скачивания. [Тесты Windows и упаковка](https://github.com/Valery35/routeliner-rustgis/actions/runs/47644022756). [Заявка на обновление каталога](https://github.com/opengeos/rustgis-plugins/pull/122). [Страница расширения](https://valery35.github.io/routeliner-rustgis/site/routeliner_rustgis_landing.html) обновлена до 0.2.5 и встроена в informpp.ru. [Тексты анонса](../site/posts_rustgis_0.2.5_social.md).
+
 ### Routeliner для RustGIS 0.2.0 — 2 декабря 2026 года
 
 [Выпуск](https://github.com/Valery35/routeliner-rustgis/releases/tag/rustgis-v0.2.0) · [Пакет](https://github.com/Valery35/routeliner-rustgis/releases/download/rustgis-v0.2.0/routeliner-0.2.0.rgplugin) · [Справочник](https://github.com/Valery35/routeliner-rustgis/blob/rustgis-v0.2.0/doc/fields.md)

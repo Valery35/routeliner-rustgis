@@ -1,0 +1,24 @@
+name: Windows package
+on:
+  push:
+    branches: ['work/rustgis-0.10-profile-nodata']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked
+      - name: Package
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch v0.1.12 https://github.com/Valery35/rustgis-kit ../rustgis-kit
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/package.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: routeliner-windows
+          path: dist/*.rgplugin
+          if-no-files-found: error

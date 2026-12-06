@@ -184,17 +184,7 @@ pub fn sample(
         &["-valonly".as_ref(), "-b".as_ref(), band.as_ref(), path],
         cells,
     )?;
-    let values: Vec<f64> = values
-        .lines()
-        .map(|s| {
-            s.trim()
-                .parse::<f64>()
-                .map_err(|e| format!("Invalid raster value '{s}': {e}"))
-        })
-        .collect::<Result<_, _>>()?;
-    if values.len() != indices.len() {
-        return Err("GDAL returned an incomplete raster sample".into());
-    }
+    let values = sample_values(&values, indices.len())?;
     Ok(windows
         .into_iter()
         .map(|window| {
@@ -204,4 +194,40 @@ pub fn sample(
             })
         })
         .collect())
+}
+
+/// GDAL versions differ on NoData: some print the band's sentinel, others
+/// print a blank record. Keep one entry per requested pixel, including blanks.
+fn sample_values(text: &str, expected: usize) -> Result<Vec<f64>, String> {
+    let values = text
+        .lines()
+        .map(|line| {
+            let value = line.trim();
+            if value.is_empty() {
+                return Ok(f64::NAN);
+            }
+            value
+                .parse::<f64>()
+                .map_err(|e| format!("Invalid raster value '{value}': {e}"))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    if values.len() != expected {
+        return Err("GDAL returned an incomplete raster sample".into());
+    }
+    Ok(values)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sample_values;
+
+    #[test]
+    fn blank_gdal_records_keep_their_pixel_positions() -> Result<(), String> {
+        let v = sample_values("\r\n82.5\r\n-9999\r\n\r\n", 4)?;
+        assert!(v[0].is_nan() && v[3].is_nan());
+        assert_eq!(&v[1..3], &[82.5, -9999.0]);
+        assert!(sample_values("1\n", 2).is_err());
+        assert!(sample_values("invalid\n", 1).is_err());
+        Ok(())
+    }
 }

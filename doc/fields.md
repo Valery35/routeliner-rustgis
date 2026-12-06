@@ -1,6 +1,6 @@
 # Routeliner · Справочник инструментов и полей / Tool and field reference
 
-QGIS 0.5.4 · Routeliner для RustGIS 0.2.4
+QGIS 0.5.4 · Routeliner для RustGIS 0.2.5
 
 | № | Инструмент / Tool | RustGIS ID |
 |---|---|---|

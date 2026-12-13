@@ -11,6 +11,17 @@ The Russian version of this text, with the same sections and tables, is
 
 ## Tools
 
+### 5.01 · Elevations from a GeoTIFF
+
+**Check a profile across a raster boundary**
+
+1. Draw an alignment across the GeoTIFF edge. Set a sampling interval that places several points outside the raster.
+2. Sort the result along the route. Find the last elevation and the first missing value. Stationing should continue beyond the raster edge.
+3. Check any interior NoData gaps. Leave missing elevations blank. Zero may be a valid elevation.
+4. Match the route and position of every sample when comparing profiles. Two tables with the same row count may have gaps at different stations.
+
+Version 0.2.5 matched the QGIS profile at all 72 Columbia Lake stations, including missing values. Band numbering starts at 1.
+
 | Code | Tool | In the extension |
 |---|---|---|
 | 1.01 | Demo example | yes, as layers and tables |

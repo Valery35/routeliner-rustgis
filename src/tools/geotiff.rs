@@ -160,6 +160,7 @@ pub fn sample(
         .and_then(|b| band.checked_sub(1).and_then(|i| b.get(i)))
         .ok_or_else(|| format!("Band {band} is unavailable"))?;
     let nodata = meta["noDataValue"].as_f64();
+    let float32 = meta["type"] == "Float32";
     let scale = meta["scale"].as_f64().unwrap_or(1.);
     let offset = meta["offset"].as_f64().unwrap_or(0.);
     if points.is_empty() {
@@ -220,10 +221,18 @@ pub fn sample(
         .map(|window| {
             interpolate(window, |cell| {
                 let value = values[indices[&cell]];
-                (Some(value) != nodata).then_some(value * scale + offset)
+                valid_sample(value, nodata, float32).then_some(value * scale + offset)
             })
         })
         .collect())
+}
+
+// gdalinfo and gdallocationinfo can print different decimal representations
+// of one Float32 pixel. Do not mask adjacent samples or round Float64 grids.
+fn valid_sample(value: f64, nodata: Option<f64>, float32: bool) -> bool {
+    value.is_finite() && nodata.is_none_or(|n| {
+        if float32 { value as f32 != n as f32 } else { value != n }
+    })
 }
 
 /// GDAL versions differ on NoData: some print the band's sentinel, others
@@ -249,7 +258,17 @@ fn sample_values(text: &str, expected: usize) -> Result<Vec<f64>, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::sample_values;
+    use super::{sample_values, valid_sample};
+
+    #[test]
+    fn decimal_nodata_respects_band_precision() {
+        let marker = Some(-9999.9);
+        let value = -9999.9_f32;
+        assert!(!valid_sample(f64::from(value), marker, true));
+        assert!(valid_sample(f64::from(value.next_up()), marker, true));
+        assert!(valid_sample(f64::from(value), marker, false));
+        assert!(!valid_sample(f64::NAN, None, false));
+    }
 
     #[test]
     fn blank_gdal_records_keep_their_pixel_positions() -> Result<(), String> {

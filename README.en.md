@@ -9,6 +9,10 @@ check every tool against the plugin's runs.
 The Russian version of this text, with the same sections and tables, is
 [README.md](README.md).
 
+## Elevation grids in 5.01
+
+Select a GeoTIFF or a GeoPackage containing one elevation grid. GeoPackage coverages must have a defined CRS and one Float32, Int16 or UInt16 band. Image tiles are rejected. Stations outside the grid keep a missing elevation.
+
 ## Tools
 
 | Code | Tool | In the extension |

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Sample only the cells touched by the route. GDAL supplies CRS transformations and
-//! block-cached GeoTIFF access; interpolation follows Routeliner for QGIS.
+//! block-cached GeoTIFF and GeoPackage access; interpolation follows Routeliner for QGIS.
 
 use crate::core::profile::{interpolate, pixel_neighbors};
 use serde_json::Value as J;
@@ -52,7 +52,7 @@ impl Gdal {
             })
             .map(|dir| Self { dir })
             .ok_or_else(|| {
-                "GeoTIFF: install GDAL utilities or set ROUTELINER_GDAL_BIN to their directory"
+                "Elevation raster: install GDAL utilities or set ROUTELINER_GDAL_BIN to their directory"
                     .into()
             })
     }
@@ -98,6 +98,36 @@ fn executable(dir: &Path, name: &str) -> PathBuf {
     dir.join(format!("{name}{}", env::consts::EXE_SUFFIX))
 }
 
+// GPKG image tiles can also be opened as rasters. Never use an RGB
+// channel or a palette index as elevation. GDAL exposes 2D gridded
+// coverages as a single numeric band, unlike byte imagery.
+fn elevation_driver(info: &J) -> Result<(), String> {
+    match info["driverShortName"].as_str() {
+        Some("GTiff") => Ok(()),
+        Some("GPKG") => {
+            if info.pointer("/metadata/SUBDATASETS").is_some() {
+                return Err("Select a GeoPackage with one elevation raster".into());
+            }
+            let bands = info["bands"]
+                .as_array()
+                .ok_or("Missing GeoPackage raster")?;
+            if bands.len() != 1
+                || !matches!(
+                    bands[0]["type"].as_str(),
+                    Some("Float32" | "UInt16" | "Int16")
+                )
+                || bands[0].get("colorTable").is_some()
+            {
+                return Err(
+                    "A GeoPackage must contain a numeric elevation grid, not image tiles".into(),
+                );
+            }
+            Ok(())
+        }
+        _ => Err("Select a GeoTIFF or GeoPackage elevation grid".into()),
+    }
+}
+
 pub fn sample(
     path: &Path,
     epsg: u64,
@@ -109,13 +139,13 @@ pub fn sample(
     let gdal = Gdal::locate()?;
     let text = gdal.run("gdalinfo", &["-json".as_ref(), path], String::new())?;
     let info: J = serde_json::from_str(&text).map_err(|e| format!("gdalinfo: {e}"))?;
-    if info["driverShortName"] != "GTiff"
-        || info
-            .pointer("/coordinateSystem/wkt")
-            .and_then(J::as_str)
-            .is_none()
+    elevation_driver(&info)?;
+    if info
+        .pointer("/coordinateSystem/wkt")
+        .and_then(J::as_str)
+        .is_none()
     {
-        return Err("A georeferenced GeoTIFF with a defined CRS is required".into());
+        return Err("The elevation grid needs a defined CRS".into());
     }
     let dimension = |i: usize| {
         info["size"][i]
@@ -228,6 +258,52 @@ mod tests {
         assert_eq!(&v[1..3], &[82.5, -9999.0]);
         assert!(sample_values("1\n", 2).is_err());
         assert!(sample_values("invalid\n", 1).is_err());
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod coverage_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn coverage_not_imagery() {
+        let mut info = json!({"driverShortName":"GPKG","bands":[{"type":"Float32"}]});
+        assert!(elevation_driver(&info).is_ok());
+        info["bands"][0]["type"] = json!("Byte");
+        assert!(elevation_driver(&info).is_err());
+        info["bands"] = json!([{"type":"UInt16"},{"type":"UInt16"}]);
+        assert!(elevation_driver(&info).is_err());
+        info["bands"] = json!([{"type":"Int16"}]);
+        info["metadata"] = json!({"SUBDATASETS":{"SUBDATASET_1_NAME":"test"}});
+        assert!(elevation_driver(&info).is_err());
+    }
+
+    #[test]
+    #[ignore = "set TEST_DEM_TIF and TEST_DEM_GPKG to matching EPSG:32640 quarry rasters"]
+    fn same_route() -> Result<(), String> {
+        let path = |key| {
+            env::var_os(key)
+                .map(PathBuf::from)
+                .ok_or("Missing test raster")
+        };
+        let points: Vec<_> = (0..=300)
+            .map(|i| (496800. + i as f64 * 10., 6595000.))
+            .collect();
+        let a = sample(&path("TEST_DEM_TIF")?, 32640, 1, &points)?;
+        let b = sample(&path("TEST_DEM_GPKG")?, 32640, 1, &points)?;
+        assert_eq!(a.len(), points.len());
+        assert_eq!(b.len(), a.len());
+        let valid = a.iter().filter(|v| v.is_finite()).count();
+        eprintln!("{} valid, {} outside", valid, points.len() - valid);
+        assert!(valid > 100 && valid < points.len());
+        for (x, y) in a.iter().zip(b) {
+            assert!(
+                (x.is_nan() && y.is_nan()) || (x - y).abs() < 0.0001,
+                "{x} vs {y}"
+            );
+        }
         Ok(())
     }
 }

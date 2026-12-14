@@ -213,10 +213,10 @@ fn align_fields(
                 field["required"] = json!(true);
             }
         } else if source.name == "profile_table" && p.key == "RASTERS" {
-            let label = "Elevation GeoTIFF";
+            let label = "Elevation grid (GeoTIFF or GeoPackage)";
             fields.push(json!({"name": p.rg_name(), "label": label, "kind": "file",
-                "mode": "path", "extensions": ["tif", "tiff"]}));
-            ru.insert(label.into(), json!("GeoTIFF с отметками"));
+                "mode": "path", "extensions": ["tif", "tiff", "gpkg"]}));
+            ru.insert(label.into(), json!("Растр высот (GeoTIFF или GeoPackage)"));
         } else if source.name == "profile_drawing" && matches!(p.key.as_str(), "ROWS" | "ORIGIN") {
             let (help, hint) = if p.key == "ROWS" {
                 (

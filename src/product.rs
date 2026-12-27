@@ -156,7 +156,7 @@ impl Product for Routeliner {
 pub const MANIFEST: &str = r#"{
   "id": "routeliner",
   "name": "Routeliner",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "Route events and chainage for RustGIS. Routes are assembled from shuffled parts, chainage comes from a ledger with station equations or from control points, and every record that cannot be placed goes to the error table with its reason. The tools compute as the Routeliner plugin for QGIS does.",
   "author": "Inform++ LLC",
   "homepage": "https://github.com/Valery35/routeliner-rustgis",
@@ -252,6 +252,16 @@ fn align_fields(
             .iter()
             .position(|p| field["name"] == p.rg_name())
     });
+    if source.name == "profile_table" {
+        let first = fields.iter().position(|f| f["name"] == "rasters")
+            .ok_or("Missing elevation grid")?;
+        let label = "Second elevation grid (same band)";
+        fields.insert(first + 1, json!({
+            "name": "second_raster", "kind": "file", "mode": "path",
+            "label": label, "extensions": ["tif", "tiff", "gpkg"]
+        }));
+        ru.insert(label.into(), json!("Второй растр высот (тот же канал)"));
+    }
     Ok(())
 }
 

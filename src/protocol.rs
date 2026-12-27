@@ -13,7 +13,10 @@ use std::io::{BufRead, Write};
 
 fn answer(p: &Routeliner, host: &mut dyn Call, req: &J, lang: Lang) -> J {
     let path = &req["params"]["rasters"];
-    if req["kind"] != "tool" || req["id"] != "profile-table" || path.is_null() || path == "" {
+    let second = req["params"]["second_raster"].as_str().filter(|s| !s.is_empty());
+    if req["kind"] != "tool" || req["id"] != "profile-table"
+        || ((path.is_null() || path == "") && second.is_none())
+    {
         return rustgis_kit::runner::answer(p, host, req, lang);
     }
     let store = p.store();
@@ -21,6 +24,17 @@ fn answer(p: &Routeliner, host: &mut dyn Call, req: &J, lang: Lang) -> J {
         Ok(v) => v,
         Err(reply) => return reply,
     };
+    // RustGIS 0.13 передаёт один путь на каждое поле file.
+    if let Some(extra) = second {
+        let mut grids = match &prepared.values["RASTERS"] {
+            J::Array(paths) => paths.clone(),
+            J::Null => Vec::new(),
+            J::String(path) if path.is_empty() => Vec::new(),
+            path => vec![path.clone()],
+        };
+        grids.push(json!(extra));
+        prepared.values["RASTERS"] = J::Array(grids);
+    }
     prepared.values["@profile_epsg"] = json!(prepared.utm.epsg());
     match p.compute(prepared.tool, &prepared.values, lang) {
         Ok((outputs, messages)) => finish(&prepared, &outputs, messages, &store, lang).reply,

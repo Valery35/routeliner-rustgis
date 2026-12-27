@@ -452,6 +452,12 @@ fn plugin_json_is_current() {
         .find(|t| t["id"] == "profile-table")
         .unwrap();
     let fields = profile["params"].as_array().unwrap();
+    let first = fields.iter().position(|f| f["name"] == "rasters").unwrap();
+    let second = &fields[first + 1];
+    assert_eq!(second["name"], "second_raster");
+    assert_eq!(second["kind"], "file");
+    assert_eq!(second["mode"], "path");
+    assert_ne!(second["required"], true);
     assert!(
         fields
             .iter()

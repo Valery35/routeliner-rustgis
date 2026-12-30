@@ -271,6 +271,12 @@ pub fn manifest(catalog: &Catalog) -> Result<String, String> {
         rustgis_kit::manifest::tools_section_hiding(catalog, &OPTIONS, HIDDEN);
     for t in &mut tools {
         align_fields(t, catalog, &mut ru)?;
+        if t["id"] == "check-routes"
+            && let Some(param) = t["params"].as_array_mut().and_then(|a| a.iter_mut().find(|v| v["name"]=="routes"))
+        {
+            param["measures"] = json!(true);
+            param["verticalCrs"] = json!(true);
+        }
         let number = t["name"]
             .as_str()
             .and_then(|name| name.split_once('.'))

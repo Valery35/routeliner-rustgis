@@ -27,10 +27,15 @@ pub fn check_routes(cx: &mut Cx<'_>) -> Result<J, Failure> {
         .iter()
         .map(|(rid, r)| {
             let gap_max = r.gaps.iter().map(|g| g.distance).fold(0.0, f64::max);
-            json!({
+            let mut feature=json!({
                 "values": [rid, rm(r.length), r.parts.len(), r.gaps.len(), rm(gap_max)],
                 "geometry": line_geometry(&r.parts, None),
-            })
+            });
+            if cx.values["@route_dimensions"] == true {
+                feature["axes"] = json!(r.parts);
+                feature["ms"] = json!(r.measures);
+            }
+            feature
         })
         .collect();
     let mut out = serde_json::Map::new();

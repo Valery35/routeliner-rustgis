@@ -12,6 +12,14 @@ use serde_json::{Value as J, json};
 use std::io::{BufRead, Write};
 
 fn answer(p: &Routeliner, host: &mut dyn Call, req: &J, lang: Lang) -> J {
+    if req["kind"] == "tool" && req["id"] == "check-routes" {
+        let fc = &req["layers"][req["params"]["routes"].as_str().unwrap_or_default()];
+        if fc.get("verticalCrs").is_some() || fc.get("crs").is_some()
+            || fc["features"].as_array().is_some_and(|rows| rows.iter().any(|f| f.get("measures").is_some()))
+        {
+            return crate::dimensions::run(p, req, lang).unwrap_or_else(|reply| reply);
+        }
+    }
     let path = &req["params"]["rasters"];
     let second = req["params"]["second_raster"].as_str().filter(|s| !s.is_empty());
     if req["kind"] != "tool" || req["id"] != "profile-table"

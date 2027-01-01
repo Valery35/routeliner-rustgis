@@ -115,16 +115,12 @@ of a route, and stays in place without edits.
 
 ## Limits of RustGIS 0.7.0
 
-RustGIS sends layers in WGS 84 degrees without Z and without M. The
-`rustgis-kit` crate converts them to metres of the UTM zone at the middle
-of the input and returns the result in degrees. This conversion and the
-design of RustGIS give seven differences between the extension and the
-plugin.
+In RustGIS 0.14, tool 1.02 preserves vertex heights, measures and the
+vertical CRS. Compare plan length (`rl_xy`) with 3D length (`rl_xyz`).
+The start and end measures are in `rl_m_from` and `rl_m_to`. Reversing
+the route changes the sign of `rl_m_delta`. A missing measure stays null.
 
-- Chainage from geometry M values does not work, because a RustGIS layer
-  has no M. The fields «Chainage from the M values of the route geometry»
-  and «Metres per M unit» are hidden in the RustGIS window, and a route
-  without a ledger gets chainage by length.
+- Other tools use length for chainage when no ledger is supplied.
 - The extension computes the M values of the 1.03, 2.01, 2.02 and 4.01
   results, but they do not reach the RustGIS layer. The chainage and the
   measure stay in the result fields.

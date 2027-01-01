@@ -30,9 +30,9 @@ Routeliner for RustGIS places events on routes and keeps chainage in RustGIS the
 
 The check uses the runs of Routeliner 0.5.4 on demo 1.01 with seed 1 in UTM zone 40N. The explanation texts are compared in Russian word for word, and a label like «ПК 14+71.24» matches the plugin character for character.
 
-RustGIS sends layers in WGS 84 degrees without Z and without M. The extension computes in metres of the UTM zone at the middle of the input and returns the result in degrees. This and the design of RustGIS give the following differences.
+Tool 1.02 preserves Z, M and the vertical CRS in RustGIS 0.14.
 
-Chainage from geometry M values does not work, a RustGIS layer has no M. A route without a ledger gets chainage by length.
+Compare plan length rl_xy and 3D length rl_xyz. Reversing the route changes the sign of rl_m_delta.
 
 The extension computes the M values of the 1.03, 2.01, 2.02 and 4.01 results, but they do not reach the RustGIS layer. The chainage and the measure stay in the result fields.
 

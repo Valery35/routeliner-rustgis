@@ -40,7 +40,7 @@ How it differs from the plugin
 
 Extension page
 
-Release 0.2.5
+Release 0.2.8
 
 Extension source code
 
@@ -130,7 +130,7 @@ RustGIS extension
 
 Chainage and route events in RustGIS
 
-Download Routeliner 0.2.5
+Download Routeliner 0.2.8
 
 Source code
 
@@ -152,7 +152,7 @@ m is the largest vertex difference, M values differ by no more than 5·10⁻¹¹
 
 m is the task limit for the path through RustGIS in WGS 84 degrees, lengths, measures and offsets agree within it.
 
-Limits of RustGIS 0.7.0
+Route check
 
 How the extension differs from the plugin
 

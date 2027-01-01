@@ -156,7 +156,7 @@ impl Product for Routeliner {
 pub const MANIFEST: &str = r#"{
   "id": "routeliner",
   "name": "Routeliner",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "Route events and chainage for RustGIS. Routes are assembled from shuffled parts, chainage comes from a ledger with station equations or from control points, and every record that cannot be placed goes to the error table with its reason. The tools compute as the Routeliner plugin for QGIS does.",
   "author": "Inform++ LLC",
   "homepage": "https://github.com/Valery35/routeliner-rustgis",
@@ -271,6 +271,12 @@ pub fn manifest(catalog: &Catalog) -> Result<String, String> {
         rustgis_kit::manifest::tools_section_hiding(catalog, &OPTIONS, HIDDEN);
     for t in &mut tools {
         align_fields(t, catalog, &mut ru)?;
+        if t["id"] == "check-routes"
+            && let Some(param) = t["params"].as_array_mut().and_then(|a| a.iter_mut().find(|v| v["name"]=="routes"))
+        {
+            param["measures"] = json!(true);
+            param["verticalCrs"] = json!(true);
+        }
         let number = t["name"]
             .as_str()
             .and_then(|name| name.split_once('.'))

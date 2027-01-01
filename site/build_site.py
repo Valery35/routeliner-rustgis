@@ -19,7 +19,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 MODULE_VERSION = "0.5.4"
-RUST_VERSION = "0.2.5"
+RUST_VERSION = "0.2.8"
 CATALOG = "https://plugins.qgis.org/plugins/routeliner/"
 CATALOG_VERSION = CATALOG + "version/%s/" % MODULE_VERSION
 MODULE_CODE = "https://github.com/Valery35/routeliner"
@@ -396,14 +396,10 @@ RUST_TEXTS = {
                  "5·10⁻¹¹ м.",
         "fact3": "м - предел задания для пути через RustGIS в градусах WGS 84, "
                  "длины, меры и смещения сходятся в нём.",
-        "lim.eyebrow": "Ограничения RustGIS 0.7.0",
+        "lim.eyebrow": "Проверка маршрута",
         "lim.h2": "Чем расширение отличается от модуля",
-        "lim.sub": "RustGIS отдаёт слои в градусах WGS 84 без Z и без M. "
-                   "Расширение считает в метрах зоны UTM по середине входа, а "
-                   "итог возвращает в градусах, и из этого перевода и из "
-                   "устройства RustGIS следуют такие различия.",
-        "lim.1": "Пикетаж из M-значений геометрии не работает, у слоя RustGIS "
-                 "нет M. Маршрут без ведомости получает пикетаж по длине.",
+        "lim.sub": "В RustGIS 0.14 инструмент 1.02 сохраняет высоты Z, меры M и вертикальную систему координат.",
+        "lim.1": "Сравните длину в плане rl_xy и пространственную длину rl_xyz. При развороте маршрута разность мер rl_m_delta меняет знак.",
         "lim.2": "M-значения итога 1.03, 2.01, 2.02 и 4.01 расширение считает, "
                  "а в слой RustGIS они не попадают. Пикетаж и мера остаются в "
                  "полях итога.",
@@ -454,16 +450,10 @@ RUST_TEXTS = {
                  "more than 5·10⁻¹¹ m.",
         "fact3": "m is the task limit for the path through RustGIS in WGS 84 "
                  "degrees, lengths, measures and offsets agree within it.",
-        "lim.eyebrow": "Limits of RustGIS 0.7.0",
+        "lim.eyebrow": "Route check",
         "lim.h2": "How the extension differs from the plugin",
-        "lim.sub": "RustGIS sends layers in WGS 84 degrees without Z and "
-                   "without M. The extension computes in metres of the UTM zone "
-                   "at the middle of the input and returns the result in "
-                   "degrees. This and the design of RustGIS give the following "
-                   "differences.",
-        "lim.1": "Chainage from geometry M values does not work, a RustGIS "
-                 "layer has no M. A route without a ledger gets chainage by "
-                 "length.",
+        "lim.sub": "Tool 1.02 preserves Z, M and the vertical CRS in RustGIS 0.14.",
+        "lim.1": "Compare plan length rl_xy and 3D length rl_xyz. Reversing the route changes the sign of rl_m_delta.",
         "lim.2": "The extension computes the M values of the 1.03, 2.01, 2.02 "
                  "and 4.01 results, but they do not reach the RustGIS layer. "
                  "The chainage and the measure stay in the result fields.",
